@@ -23,6 +23,10 @@ The builder refuses to merge into an existing directory. The default destination
 
 Keep the bytes unchanged. Avoid line-ending conversion, minification, HTML rewriting and injected banners. The landing page uses the browser download attribute. If the browser opens the HTML instead, save the original file with the link's download option and check its digest. The online and downloaded workbench both handle **disposable examples only**.
 
+## Deploy from the public repository
+
+The public repository's root `vercel.json` runs `python3 -B hosting/build.py hatxor-site` on Vercel and serves only `hatxor-site/public` with the headers above. Import the repository, select **Other**, and leave the build command, output directory and root directory unset so the file controls them. After changing either HTML file, regenerate it with `python3 -B hosting/build.py --repo-config`. `hosting/check.py` fails while it is stale.
+
 ## Configure the host
 
 1. Put just the generated project in a fresh repository with no inherited history. Connect that repository to a new Vercel project. Select **Other**, leave the overridden build command blank, and use **public** as the output directory. Keep `vercel.json` at the project root. See [Vercel static builds](https://vercel.com/docs/builds/configure-a-build) and [configuration](https://vercel.com/docs/project-configuration/vercel-json).

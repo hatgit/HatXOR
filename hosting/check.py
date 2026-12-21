@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler
-from build import APP, VERIFY, SUMS, ROOT, build
+from build import APP, VERIFY, SUMS, ROOT, build, repo_config
 
 
 class Landing(HTMLParser):
@@ -69,6 +69,9 @@ if __name__ == '__main__':
         u = urlsplit(origin)
         if u.scheme!='https' or not u.hostname or u.username or u.password or u.path or u.query or u.fragment:
             raise ValueError('Supply just an HTTPS origin')
+    if (ROOT/'vercel.json').read_text() != repo_config():
+        raise SystemExit('FAIL vercel.json is stale. Run python3 -B hosting/build.py --repo-config')
+    print('PASS vercel.json matches the release')
     with TemporaryDirectory() as temp:
         target = Path(temp)/'site'
         build(target)

@@ -69,7 +69,26 @@ def build(target):
     (target/'vercel.json').write_text(json.dumps(config, indent=2)+'\n')
 
 
+# Vercel can deploy straight from the public repository. The root vercel.json runs this
+# builder there and serves only the generated public/ folder, with the same headers.
+SITE = 'hatxor-site'
+
+
+def repo_config():
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as temp:
+        build(Path(temp)/'site')
+        config = json.loads((Path(temp)/'site'/'vercel.json').read_text())
+    config.update({'buildCommand': f'python3 -B hosting/build.py {SITE}',
+                   'outputDirectory': f'{SITE}/public'})
+    return json.dumps(config, indent=2)+'\n'
+
+
 if __name__ == '__main__':
-    target = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'hatxor-site'
+    if sys.argv[1:] == ['--repo-config']:
+        (ROOT/'vercel.json').write_text(repo_config())
+        print('Wrote', ROOT/'vercel.json')
+        sys.exit()
+    target = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/SITE
     build(target)
     print('Static project ready:', target)

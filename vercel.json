@@ -1,0 +1,73 @@
+{
+  "framework": null,
+  "outputDirectory": "hatxor-site/public",
+  "cleanUrls": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-transform"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/hatxor_v7_5_1.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'sha256-0mZw8VWttcpA6wwy3k/KjEfZLaLJsdZG3XeL+CUOiBE=' 'sha256-6Vl9BjwZ0Xm5CYk6DqXg7rG1KE3DZ62EU363Q5raGc4=' 'sha256-LMsZdt/eRpGubzvYbchS//rjzUaDr+fofoRp+a4lGt0=' 'sha256-1NhrTyJRGgoDkvpgh8joXa5sdBE+wkhy79t2o3ev+sU='; img-src data:; frame-src about:"
+        }
+      ]
+    },
+    {
+      "source": "/hatxor_verify_v7_5.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'sha256-dDvyT27yzrlx/rfRSDsq1d/D/1+HZK5Ycl1AKgtNXaQ='; img-src blob:"
+        }
+      ]
+    }
+  ],
+  "buildCommand": "python3 -B hosting/build.py hatxor-site"
+}
