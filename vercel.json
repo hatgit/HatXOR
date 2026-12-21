@@ -69,5 +69,12 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/verify",
+      "destination": "/hatxor_verify_v7_5.html",
+      "permanent": false
+    }
+  ],
   "buildCommand": "python3 -B hosting/build.py hatxor-site"
 }

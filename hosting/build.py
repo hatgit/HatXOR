@@ -59,7 +59,10 @@ def build(target):
             csp += "; img-src blob:"
         for path in (['/', '/index.html'] if name == 'index.html' else ['/'+name]):
             rules.append(rule(path, {'Content-Security-Policy': csp}))
-    config = {'framework': None, 'outputDirectory':'public', 'cleanUrls':False, 'headers':rules}
+    # Short address for the verifier. A redirect keeps one canonical file, name and CSP.
+    redirects = [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False}]
+    config = {'framework': None, 'outputDirectory':'public', 'cleanUrls':False, 'headers':rules,
+              'redirects': redirects}
     # Never merge with an existing site or copy unrelated material.
     target.mkdir()
     public = target/'public'

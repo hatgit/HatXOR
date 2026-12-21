@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
+from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler
 from build import APP, VERIFY, SUMS, ROOT, build, repo_config
 
@@ -34,14 +35,16 @@ def check(site, origin=None):
     index = (public/'index.html').read_text()
     parser = Landing()
     parser.feed(index)
-    assert parser.links == [(APP,True),(APP,False),(VERIFY,True),(SUMS,True)]
+    assert parser.links == [(APP,True),(APP,False),(VERIFY,False),(VERIFY,True),(SUMS,True)]
     assert index.index('Download and verify') < index.index('Try it online')
     assert '{{' not in index and 'https://' not in index
     lines = (public/SUMS).read_text().splitlines()
     assert len(lines)==2 and all(line.split()[0] in index for line in lines)
     for name in (APP,VERIFY):
         assert (public/name).read_bytes()==(ROOT/name).read_bytes()
-    rules = json.loads((site/'vercel.json').read_text())['headers']
+    config = json.loads((site/'vercel.json').read_text())
+    assert config['redirects'] == [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False}]
+    rules = config['headers']
     for path, count in [('/',0),('/index.html',0),('/'+APP,4),('/'+VERIFY,1),('/'+SUMS,None)]:
         headers = {h['key']: h['value'] for r in rules if r['source'] in ('/(.*)',path)
                    for h in r['headers']}
@@ -61,6 +64,14 @@ def check(site, origin=None):
                 if count is not None and response.headers.get_content_type() != 'text/html':
                     raise ValueError('Unexpected MIME type at '+path)
         print('PASS', (origin or 'local')+path)
+    if origin:
+        try:
+            build_opener(NoRedirect).open(origin+'/verify', timeout=20)
+            raise ValueError('/verify did not redirect')
+        except HTTPError as e:
+            if e.code not in (307, 308) or e.headers['Location'] not in ('/'+VERIFY, origin+'/'+VERIFY):
+                raise ValueError('/verify redirects to '+str(e.headers['Location']))
+        print('PASS', origin+'/verify ->', '/'+VERIFY)
 
 
 if __name__ == '__main__':

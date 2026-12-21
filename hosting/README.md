@@ -25,6 +25,8 @@ Keep the bytes unchanged. Avoid line-ending conversion, minification, HTML rewri
 
 ## Deploy from the public repository
 
+`/verify` redirects to the standalone verifier, so the short address always opens the current file under its own CSP.
+
 The public repository's root `vercel.json` runs `python3 -B hosting/build.py hatxor-site` on Vercel and serves only `hatxor-site/public` with the headers above. Import the repository, select **Other**, and leave the build command, output directory and root directory unset so the file controls them. After changing either HTML file, regenerate it with `python3 -B hosting/build.py --repo-config`. `hosting/check.py` fails while it is stale.
 
 ## Configure the host
