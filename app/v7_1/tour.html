@@ -1,0 +1,51 @@
+<dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourInfo">
+<div class="tourTop between">
+<div class="row"><span class="tourMark"><i data-icon="shield"></i></span><div><strong>Guided tour</strong><span>Separate practice session</span></div></div>
+<button id="tourClose" class="lite" aria-label="Exit tour">Exit tour<i data-icon="close"></i></button>
+</div>
+<div class="tourContent">
+<div class="between tourNumbers"><span id="tourStep"></span><span id="tourScore" aria-live="polite"></span></div>
+<div id="tourMeter"></div>
+<h2 id="tourTitle" tabindex="-1"></h2>
+<p id="tourInfo"></p>
+<div id="tourDone" hidden>
+<p>In your own demo, enter a separately saved reference in <b>Recover → Expected address</b> and select <b>Recover and compare</b>. The wallet check runs locally, outside the public proof.</p>
+<button class="primary wide" id="tourReturn">Return to my session<i data-icon="arrow"></i></button>
+</div>
+<div id="tourFeedback" role="status" hidden></div>
+<div id="tourStage">
+<section id="tourSplit">
+<div class="tourEquation"><div><b>A</b>Share A</div><span>⊕</span><div><b>B</b>Share B</div><span>=</span><div><b>E</b>Original</div></div>
+<p>This uses <b>Split → Verifiable XOR</b> with the public BIP84 mnemonic with zero entropy. Its two cards are identical because A ⊕ A = 0. Never fund this example.</p>
+<button class="wide primary" id="tourIssue">Create proof<i data-icon="arrow"></i></button>
+</section>
+<section id="tourHolders" hidden>
+<div class="tourPair">
+<div><b>Holder A</b><p>Card A + private file A</p><button class="wide" id="tourA">Check holder A</button></div>
+<div><b>Holder B</b><p>Card B + private file B</p><button class="wide" id="tourB">Check holder B</button></div>
+</div>
+<p id="holderHint">In <b>Verify</b>, choose a holder and check their share. Repeat for the other holder. Here we simulate both checks locally.</p>
+<button class="primary wide" id="tourNext" disabled>Go to recovery<i data-icon="arrow"></i></button>
+</section>
+<section id="tourRecover" hidden>
+<div class="tourFact"><b>Route 1 · Share A + Share B</b><p>The lab compares the recovered words with the original and derives both addresses under the same settings.</p></div>
+<div class="tourFact"><b>Expected address</b><span class="quiet">Blank</span><p>There’s no separate reference to check yet. Watch what happens to the seventh result.</p></div>
+<button class="primary wide" id="tourRecoverBtn">Recover with the field blank<i data-icon="arrow"></i></button>
+</section>
+<section id="tourAddress" hidden>
+<div class="tourFact">
+<b>BIP84 · First receiving address</b>
+<p>Bitcoin mainnet · Native SegWit · m/84'/0'/0'/0/0</p>
+<p>Published test vector · Empty passphrase · Never fund</p>
+<button class="wide" id="tourLoad">Load published address</button>
+<code id="tourExpected" hidden></code>
+</div>
+<label for="tourPass">Demo passphrase</label>
+<select id="tourPass"><option value="">Empty · matches the example</option><option value="TREZOR">TREZOR · try a different wallet</option></select>
+<p id="tourExplain">Try the empty passphrase first. You can change it to see why matching the original words alone is insufficient.</p>
+<button id="tourCompare" disabled class="wide primary">Recover and compare<i data-icon="arrow"></i></button>
+</section>
+</div>
+<div class="between tourFoot"><button class="lite" id="tourRestart"><i data-icon="refresh"></i>Restart</button><span>Your demo and results stay unchanged.</span></div>
+</div>
+</dialog>

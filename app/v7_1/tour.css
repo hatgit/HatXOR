@@ -1,0 +1,68 @@
+#tourToggle{background:#e5f4eb;border-color:#c8e3d5;color:#0b594a;min-height:36px;padding:7px 11px;margin-left:7px;gap:6px}
+#tourToggle:hover{background:#d4eddf}
+#addressStatus{display:flex;align-items:center;gap:20px;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);border-top:1px solid var(--line);margin-top:14px}
+#addressStatus strong{font-size:14px}
+#addressStatus .row{flex-shrink:0;gap:6px}
+#addressStatus p{font-size:13px;margin:3px 0 0;max-width:66ch}
+#addressStatus button,#addressPractice{font-size:13px}
+#addressPractice{padding:5px 0;min-height:35px}
+#addressHelp,#linkResult{font-size:13px;color:var(--soft);margin:8px 0}
+#tour{border:0;width:min(690px,96vw);padding:0;background:#fff;overflow:auto;max-height:92vh;max-height:92dvh;box-shadow:0 24px 100px #071c1944}
+.tourTop{padding:16px 26px;background:#103f38;color:white;position:sticky;top:0;z-index:1}
+.tourMark{background:#c9f984;color:#103f38;padding:11px;border-radius:13px}
+.tourTop .row div span{display:block;color:#c3e4d8;font-size:12px}
+#tourClose{color:#fff;font-size:13px}
+#tourClose:hover{background:#ffffff18;border-color:#ffffff40}
+.tourContent{padding:22px 30px 15px}
+.tourNumbers{font-size:13px;font-weight:650;color:var(--green)}
+#tourMeter{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#tourMeter div{display:flex;flex-direction:column;gap:6px;align-items:center;padding:12px 3px 8px;font-size:11px;line-height:1.15;text-align:center;background:#f5f7f5;color:var(--soft)}
+#tourMeter b{width:23px;line-height:23px;border-radius:50%;background:#e3eae5;font-size:12px}
+#tourMeter .yes{background:#e1f3e9;color:#105643}
+#tourMeter .yes b{background:var(--green);color:white}
+#tourMeter .no{background:#fff0eb;color:var(--red)}
+#tourMeter .no b{background:var(--red);color:white}
+#tourTitle{font-size:26px;letter-spacing:-.8px;line-height:1.16;outline:none}
+#tour p{font-size:14px;margin-top:8px}
+#tourStage{margin:18px 0 0}
+.tourEquation,.tourPair{display:flex;align-items:center;gap:12px}
+.tourEquation div,.tourPair>div,.tourFact{border:1px solid var(--line);border-radius:14px;padding:14px;background:#f7f9f6}
+.tourEquation div,.tourPair>div{flex:1;min-width:0}
+.tourEquation div{font-size:12px;text-align:center;font-weight:600}
+.tourEquation div:first-child{background:#f4effa;color:#633a91;border-color:#ddd2ee}
+.tourEquation div:nth-child(3){color:#844017;background:#fff0df;border-color:#f3d8ba}
+.tourEquation div:last-child{background:#e5f4eb;color:#155a48;border-color:#c0dfce}
+.tourEquation b{display:block;font-size:24px}
+.tourEquation span{font-size:21px;color:var(--soft)}
+.tourPair>div:first-child{color:var(--purple)}
+.tourPair>div:last-child{color:var(--orange)}
+#tour .tourPair p{font-size:13px}
+.tourPair button:disabled{opacity:1;color:#115f46;background:#e4f5ea}
+.tourFact+.tourFact{margin-top:10px}
+.tourFact .quiet{padding:3px 8px;border-radius:5px;margin-left:10px;font-size:12px}
+#tour .tourFact p{margin:3px 0;font-size:13px}
+#tourExpected{background:#ddf1e7;padding:9px;border-radius:8px;color:#0b5446;margin-top:10px}
+#tourFeedback{margin-top:12px}
+.tourFoot{margin-top:16px;border-top:1px solid var(--line);padding-top:10px;color:var(--soft);font-size:12px;text-align:right}
+.tourFoot button{padding-left:0;font-size:13px}
+body:has(#tour[open]){overflow:hidden}
+@media(max-width:1080px){.tools .live{display:none}}
+@media(max-width:780px){#addressStatus{display:block}#addressStatus .row{margin-top:8px}}
+@media(max-width:550px){
+  .tourContent{padding:16px}.tourTop{padding:12px 16px}.tourEquation,.tourPair{gap:7px}
+  .tourEquation div,.tourPair>div{padding:10px 6px}
+  .tourPair button{padding:8px 4px;font-size:13px}
+  #tourTitle{font-size:23px}#tourMeter div{font-size:10px;overflow-wrap:anywhere;min-width:0}
+  #tourMeter{margin-bottom:16px}#tourMeter span{max-width:100%}
+  #tourToggle{margin-left:0;padding:5px 7px}
+  #tourClose{padding:6px;white-space:nowrap}
+}
+@media(max-width:415px){
+  #tourToggle svg,.brand small{display:none}
+  .tools .lite{padding-inline:6px}
+  #tourMeter{grid-template-columns:repeat(4,1fr);border:0;gap:3px}
+  #tourMeter div{padding:6px 1px;gap:4px;font-size:11px;border-radius:7px}
+  #tourMeter div:last-child{grid-column:span 2}
+  #tourMeter b{line-height:19px;width:19px}
+}
+@media(max-width:355px){.tools .icon{width:30px}.tourMark{display:none}.tourEquation div{font-size:11px}}

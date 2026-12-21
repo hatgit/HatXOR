@@ -1,0 +1,26 @@
+#wizardChoice,#wizardFiles,#wizardDiscard{border:1px solid var(--line);padding:16px;border-radius:15px;margin-top:15px;background:#f5f9f6}
+#wizardChoice{background:#e8f5ed;border-color:#cce4d6}
+#wizardChoice select{margin:6px 0 10px}
+#wizardChoice label{margin:0}
+#wizardFiles .between{gap:8px;flex-wrap:wrap}
+#wizardFiles .between span{font:12px var(--mono);color:var(--soft)}
+#wizardFiles p,#wizardChoice p{font-size:13px}
+#wizardFiles button,#wizardChoice button{margin:0;font-size:14px}
+#wizardFiles #wizardKeep{margin-top:12px}
+.wizardGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.wizardGrid button:first-child{background:#f4effa;color:#633a91}
+.wizardGrid button:nth-child(2){background:#fff0df;color:#844017}
+#wizardAddress{display:block;overflow-wrap:anywhere;margin-top:8px;font:14px/1.55 var(--mono)}
+#wizardConfirm .row{margin-top:10px}
+#tourMixStep h3{font-size:17px;margin:6px 0}
+#tour .tourFoot span{max-width:65%}
+#cardButtons{margin-block:12px;gap:8px}
+#cardButtons button{margin:0}
+#cardPanel #cardFoot{font-size:13px}
+#tour .tourPair button{white-space:normal}
+@media(max-width:480px){
+  #wizardFiles,#wizardChoice{padding:12px}
+  .wizardGrid button{padding-inline:6px}
+  #cardButtons button{flex:1 1 125px}
+}
+@media print{body:has(#popup[open]) #tour{display:none!important}}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>HatXOR · Download and verify</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f2;color:#132f2b;font:16px/1.55 system-ui,sans-serif}
+main,header,footer{width:min(860px,90%);margin:auto}
+header,footer,.actions,.brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:24px 0}
+header{border-bottom:1px solid #cbdad3}
+.brand{font-size:21px;font-weight:750;gap:9px}
+svg{width:36px;height:36px}
+small,footer,.note{font-size:14px;color:#47655c}
+h1{font-size:clamp(34px,5vw,55px);letter-spacing:-.045em;line-height:1.1;margin:0 0 18px}
+h2{font-size:22px;letter-spacing:-.02em;margin:0}
+p{margin:10px 0 16px;max-width:66ch}
+.hero{padding:clamp(26px,5vw,52px) 0 30px}
+strong{color:#833b25}
+.actions{margin:24px 0 12px}
+a{color:#075747;text-underline-offset:3px;font-weight:620}
+a:focus-visible,summary:focus-visible{outline:3px solid #ad581a;outline-offset:4px}
+.button{display:inline-flex;justify-content:center;border-radius:9px;padding:12px 22px;border:1px solid #86a79b;text-decoration:none}
+.button:hover{background:#e1eee7}
+.primary{background:#095e50;color:white;border-color:#095e50}
+.primary:hover{background:#074539}
+section{background:white;border:1px solid #d4dfd9;padding:clamp(16px,4vw,30px);border-radius:16px}
+code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;background:#eff5f1;font:14px/1.6 ui-monospace,monospace;padding:10px 13px;border-radius:7px;margin:8px 0 15px;user-select:all}
+summary{cursor:pointer;font-weight:600;padding:9px 0}
+details{border-bottom:1px solid #dae5df}
+details:last-child{border:0}
+@media(max-width:520px){.button{width:100%}.actions{gap:10px}header{gap:5px}footer{gap:6px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#095e50"/><g stroke="#fff" stroke-width="2" fill="none"><circle cx="18" cy="18" r="11"/><path d="M7 18h22M18 7v22"/></g></svg>HatXOR</div><small>v7.5.1 · Research demo</small></header>
+<main>
+<div class="hero">
+<h1>Explore XOR backups offline.</h1>
+<p>Split a sample mnemonic, check each share and rehearse recovery. Download one self-contained HTML file and check its SHA-256 before opening it.</p>
+<strong>Use disposable examples only. Never enter a real seed phrase or private key, even offline.</strong>
+<div class="actions">
+<a class="button primary" href="hatxor_v7_5_1.html" download="hatxor_v7_5_1.html">Download and verify</a>
+<a class="button" href="hatxor_v7_5_1.html">Try it online</a>
+</div>
+<small>Workbench · {{SIZE}} KB · No installation. Verification is manual.</small>
+</div>
+<section aria-labelledby="check">
+<h2 id="check">Check the download</h2>
+<p>Run the command for your system in the download folder. Compare all 64 characters with the SHA-256 below and a release hash obtained through a separate trusted channel.</p>
+<small>hatxor_v7_5_1.html · SHA-256</small>
+<code>{{APP}}</code>
+<details open><summary>macOS · Terminal</summary><code>shasum -a 256 hatxor_v7_5_1.html</code></details>
+<details><summary>Windows · PowerShell</summary><code>Get-FileHash .\hatxor_v7_5_1.html -Algorithm SHA256</code></details>
+<details><summary>Linux · Terminal</summary><code>sha256sum hatxor_v7_5_1.html</code></details>
+<p><strong>If the hashes differ, stop.</strong> If they match, disconnect from the network and open the downloaded HTML file in your browser.</p>
+<p class="note">A website can change both a file and its displayed hash. A match here alone cannot authenticate the publisher.</p>
+<details><summary>Only checking an entropy proof?</summary>
+<p><a href="hatxor_verify_v7_5.html" download="hatxor_verify_v7_5.html">Download the standalone verifier</a>. Use the same command with this filename. It cannot check Classic scalar records.</p>
+<small>hatxor_verify_v7_5.html · SHA-256</small>
+<code>{{VERIFY}}</code></details>
+</section>
+</main>
+<footer><span>Steven Hatzakis · HatXOR</span><a href="SHA256SUMS-7.5.1.txt" download>Download both checksums</a></footer>
+</body>
+</html>

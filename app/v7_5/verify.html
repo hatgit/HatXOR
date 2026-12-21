@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HatXOR Verify · 7.5</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f1;color:#15362f;margin:0;font:16px/1.5 system-ui,sans-serif}main{width:min(730px,92%);margin:24px auto 56px}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}header b{font-size:20px;margin-right:auto}dialog{color:#15362f;border:none;border-radius:15px;padding:26px}dialog::backdrop{background:#15362f}body.covered main{visibility:hidden}small{font-weight:500;color:#45635a}h1,h2,p{margin:0 0 12px}h1{margin-top:20px;font-size:clamp(26px,5vw,36px);letter-spacing:-1px}h2{font-size:20px}
+section{background:white;padding:clamp(15px,4vw,26px);margin:16px 0;border:1px solid #d5e0da;border-radius:18px}
+button,input,select,textarea{border:1px solid #b8cfc4;border-radius:9px;font:inherit;padding:10px;color:inherit;background:white;max-width:100%}button,summary{cursor:pointer;font-weight:600}button:disabled{opacity:.48;cursor:default}button.primary{background:#09584b;color:white;width:100%}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0}input,textarea,select{width:100%;display:block;margin-top:4px;font-family:ui-monospace,monospace;font-size:15px}
+details{padding:13px;background:#f4f7f4;border-radius:10px;margin-bottom:14px}summary{font-size:14px}
+output{display:block;overflow-wrap:anywhere;white-space:pre-line;padding:12px;border-radius:9px;background:#edf3f1;margin:10px 0}output:empty{display:none}
+.good{color:#09584b;background:#e0f7e8}.error{color:#892e12;background:#ffebe2}.warning{color:#764518;background:#fff2db}
+#private{border-top:4px solid #b4692d}fieldset{border:0;margin:0;padding:0;min-width:0}p{color:#45635a;font-size:15px}code{overflow-wrap:anywhere}a{color:#09584b}
+</style></head><body><main>
+<header><b>HatXOR <small>Verify · 7.5</small></b><button id="hide">Hide</button><button id="wipe">Clear all</button></header>
+<h1>Check a mnemonic split</h1>
+<p>Offline research demo · Disposable examples only. Extract the ZIP first. Open a trusted copy of this verifier separately. No wallet connection or original mnemonic is needed.</p>
+<section><h2>1 · Public proof</h2>
+<p>Use the reviewer’s public JSON or transfer its QR parts. This checks the committed XOR relationship at 128 or 256 bits.</p>
+<label>Public proof JSON<input id="publicFile" type="file" accept=".json"></label>
+@@publicQR@@
+<output id="publicStatus" aria-live="polite"></output>
+<button id="example">Load public example</button>
+<label>Expected enrollment ID · optional<input id="id" autocomplete="off" spellcheck="false" maxlength="64" placeholder="64 hex characters from the owner"></label>
+<label>Expected route · optional<select id="route"><option value="">Unconfirmed</option></select></label>
+<label>Expected proof SHA-256 · optional<input id="digest" autocomplete="off" spellcheck="false" maxlength="64" placeholder="From a separately trusted record"></label>
+<p>Get these values separately from the owner. The app cannot authenticate their source.</p>
+<button class="primary" id="verify" disabled>Verify public proof</button>
+<output id="result" aria-live="polite"></output>
+<details id="info" hidden><summary>Record details</summary><output id="record"></output></details>
+</section>
+<section id="private"><h2>2 · Check one holder’s card</h2>
+<p>Optional and private. Each holder uses their own device. Public reviewers can stop after step 1. Never send words or a private file to the reviewer.</p>
+<fieldset id="gate" disabled>
+<label>My role<select id="role"><option>A</option><option>B</option></select></label>
+<label>Private check JSON<input id="privateFile" type="file" accept=".json"></label>
+@@privateQR@@
+<output id="privateStatus" aria-live="polite"></output>
+<label>One share · never the original<textarea rows="3" id="words" autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off" maxlength="400"></textarea></label>
+<button id="check" class="primary">Check this share privately</button>
+<output id="holderResult" aria-live="polite"></output>
+</fieldset></section>
+<p>Checks apply to this record and the presented card only. They cannot confirm a wallet address, funds, delivery or future recovery. Clearing removes the UI data. Secure memory erasure cannot be guaranteed.</p>
+</main><dialog id="cover"><h2>Screen hidden</h2><p>Anyone can uncover this screen.</p><button id="show">Show workspace</button> <button id="erase">Clear all</button></dialog><script>
+'use strict';
+(()=>{
+@@library@@
+@@ui@@
+})();
+</script></body></html>

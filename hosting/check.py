@@ -1,0 +1,75 @@
+"""Check the static release and optionally compare a deployed HTTPS origin."""
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+from urllib.request import build_opener, HTTPRedirectHandler
+from build import APP, VERIFY, SUMS, ROOT, build
+
+
+class Landing(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if tag in ('script','iframe','object','embed','form','link','base') or any(
+                key.startswith('on') or key in ('src','srcset') for key in attrs):
+            raise ValueError('Unexpected active content: '+tag)
+        if tag == 'a':
+            self.links.append((attrs['href'], 'download' in attrs))
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def check(site, origin=None):
+    public = site/'public'
+    assert {f.name for f in public.iterdir()} == {'index.html',APP,VERIFY,SUMS}
+    index = (public/'index.html').read_text()
+    parser = Landing()
+    parser.feed(index)
+    assert parser.links == [(APP,True),(APP,False),(VERIFY,True),(SUMS,True)]
+    assert index.index('Download and verify') < index.index('Try it online')
+    assert '{{' not in index and 'https://' not in index
+    lines = (public/SUMS).read_text().splitlines()
+    assert len(lines)==2 and all(line.split()[0] in index for line in lines)
+    for name in (APP,VERIFY):
+        assert (public/name).read_bytes()==(ROOT/name).read_bytes()
+    rules = json.loads((site/'vercel.json').read_text())['headers']
+    for path, count in [('/',0),('/index.html',0),('/'+APP,4),('/'+VERIFY,1),('/'+SUMS,None)]:
+        headers = {h['key']: h['value'] for r in rules if r['source'] in ('/(.*)',path)
+                   for h in r['headers']}
+        if count is not None:
+            csp = headers['Content-Security-Policy']
+            scripts = csp.split('script-src ')[1].split(';')[0]
+            assert scripts.count("'sha256-")==count
+            assert (scripts=="'none'" if count==0 else len(scripts.split())==count)
+            assert "connect-src 'none'" in csp and "frame-ancestors 'none'" in csp
+        if origin:
+            with build_opener(NoRedirect).open(origin+path, timeout=20) as response:
+                if response.read() != (public/(path[1:] or 'index.html')).read_bytes():
+                    raise ValueError('Changed content at '+path)
+                for key,value in headers.items():
+                    if key != 'Cache-Control' and response.headers.get_all(key) != [value]:
+                        raise ValueError('Check '+key+' at '+path)
+                if count is not None and response.headers.get_content_type() != 'text/html':
+                    raise ValueError('Unexpected MIME type at '+path)
+        print('PASS', (origin or 'local')+path)
+
+
+if __name__ == '__main__':
+    origin = sys.argv[1].rstrip('/') if len(sys.argv)>1 else None
+    if origin is not None:
+        u = urlsplit(origin)
+        if u.scheme!='https' or not u.hostname or u.username or u.password or u.path or u.query or u.fragment:
+            raise ValueError('Supply just an HTTPS origin')
+    with TemporaryDirectory() as temp:
+        target = Path(temp)/'site'
+        build(target)
+        check(target, origin)

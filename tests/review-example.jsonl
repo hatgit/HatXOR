@@ -1,0 +1,4 @@
+{"fixture": "bp.json", "record_sha256": "d1afeb5346060e3410ab19aa90847c58e28d1a5e80b5068088f312c555c295ce", "public_review": "accepted", "holder_checks": "unobserved", "recovery": "untested"}
+{"fixture": "bp.json", "record_sha256": "d1afeb5346060e3410ab19aa90847c58e28d1a5e80b5068088f312c555c295ce", "public_review": "unexpected_route", "holder_checks": "unobserved", "recovery": "untested"}
+{"fixture": "bp.json", "record_sha256": "d1afeb5346060e3410ab19aa90847c58e28d1a5e80b5068088f312c555c295ce", "public_review": "unexpected_key", "holder_checks": "unobserved", "recovery": "untested"}
+{"fixture": "bp_neg_zq.json", "record_sha256": "1899b195020c123f88b9f992fae58a10d4ae791a77d9f506e98efbd9cca933d1", "public_review": "rejected", "holder_checks": "unobserved", "recovery": "untested"}

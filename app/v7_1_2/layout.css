@@ -1,0 +1,15 @@
+html{scroll-padding-top:126px;scrollbar-gutter:stable}
+header{position:sticky;top:0;z-index:20}
+.canvasMaps .ribbon,.canvasMaps .atlasTop{width:min(1140px,93%);margin-inline:auto}
+.canvasMaps .atlasTop{margin-bottom:0}
+.wideMaps .ribbon{display:none}
+#split .layout{align-items:start}
+#why{min-height:148px}
+#mixAddresses code{display:block;overflow-wrap:anywhere;font:13px/1.6 var(--mono);padding:7px 0 12px}
+#mixAddresses{border-left:3px solid #a24d21;padding-left:14px;margin:14px 0}
+#mixResult{color:#973814}
+@media(max-width:780px){
+  .canvasMaps .ribbon,.canvasMaps .atlasTop{width:92%;max-width:610px}
+  #why{min-height:155px}
+}
+@media(max-height:470px){header{position:static}html{scroll-padding-top:0}}

@@ -1,0 +1,18 @@
+HatXOR
+Copyright 2026 Steven Hatzakis
+
+Code is licensed under the Apache License, Version 2.0 (see LICENSE).
+The paper in paper/ is licensed under CC BY 4.0 (see paper/LICENSE.md).
+
+This product bundles the following third-party components. Their licence
+texts are included in this repository and inside the built HTML files.
+
+- qrcode 1.5.3, Copyright (c) 2012 Ryan Day. MIT License.
+  app/v7_5/QR-LICENSE.txt
+
+- dijkstrajs 1.0.3, Copyright (C) 2008 Wyatt Baldwin. MIT License.
+  app/v7_5/QR-LICENSE.txt
+
+- BIP-39 English word list, distributed with scure-bip39,
+  Copyright (c) 2022 Patricio Palladino, Paul Miller. MIT License.
+  app/v6_1/WORDLIST_LICENSE.txt

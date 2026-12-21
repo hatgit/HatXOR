@@ -1,0 +1,18 @@
+<section id="mapKit" hidden>
+  <div class="kicker" id="kitRoute"></div>
+  <h2>Save this split</h2>
+  <p id="kitStep" role="status"></p>
+  <button id="kitProof" class="primary" disabled>Save public proof</button>
+  <p>Only the public JSON goes to a reviewer. It includes Q and the route. Confirm both independently.</p>
+  <div class="actions"><button id="kitK">Share K · 24 words</button><button id="kitX">Share X · 24 words</button></div>
+  <p>Open each card separately. Give each holder only their words and matching private check file. A new proof needs new check files.</p>
+  <p><b>Recovery</b> · Decode both same-route cards to 32 bytes and XOR to recover the private key P. A wallet seed import derives different keys.</p>
+</section>
+<details id="mapCheck" class="paperbox" hidden>
+  <summary>Check one saved map card privately</summary>
+  <p>Use a disposable map card only. Choose its private check file and enter the corresponding 24 words. Keep both private.</p>
+  <label>Private check JSON<input id="kitFile" type="file" accept=".json,application/json"></label>
+  <label>One map share<textarea id="kitWords" rows="4" maxlength="480" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></label>
+  <button id="kitTest">Check and clear</button>
+  <p id="kitResult" role="status"></p>
+</details>

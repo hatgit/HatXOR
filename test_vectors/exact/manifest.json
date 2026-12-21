@@ -1,0 +1,48 @@
+{
+  "basis": {
+    "count": 4097,
+    "g2047": "02fe7b40fccc7a9c2d8f64421d043e60cb75d073a55f864f17b7222eb421e9514e",
+    "h2047": "025bff0064c627f69ac09c219e34c22f78583d52a5de6e10357b0f8cdebc7291d7",
+    "sha256": "67666a986b50dae6262155f220f4951cfae29993701cedce69c4bfc32b012eca"
+  },
+  "key": "0213e0a58a2c79ef8ef3569473f986606d7fa107c5d5705879a748e8fcca7da8ec",
+  "context": "disposable route 1",
+  "reject": {
+    "missing-field": {
+      "AI": null
+    },
+    "extra-field": {
+      "unknown": ""
+    },
+    "wrong-profile": {
+      "system": "unknown"
+    },
+    "wrong-curve": {
+      "curve": "other"
+    },
+    "wrong-route": {
+      "ctx": "disposable route 2"
+    },
+    "missing-digest": {
+      "circuit": null
+    },
+    "short-point": {
+      "AO": "02"
+    },
+    "short-scalar": {
+      "mu": "00"
+    },
+    "empty-L": {
+      "L": []
+    },
+    "empty-R": {
+      "R": []
+    },
+    "empty-T": {
+      "T": []
+    },
+    "non-hex": {
+      "zq": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+  }
+}

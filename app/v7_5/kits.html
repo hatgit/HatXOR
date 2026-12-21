@@ -1,0 +1,14 @@
+<details id="kits" hidden><summary>Backup packages &amp; QR transfer</summary>
+<p>Extract each ZIP offline. Keep private files in separate locations. Never send a holder ZIP to a reviewer. Read QR parts with a trusted copy of <b>hatxor_verify_v7_5.html</b>. Unencrypted downloads can remain on this device. Never use real wallet data.</p>
+<div class="kitGrid">
+<div><b>Holder A · private</b><p>Share A words and private check file.</p><button data-kit="A">Share A ZIP</button> <button data-kit="A" data-qr>Check A QR</button></div>
+<div><b>Holder B · private</b><p>Share B words and private check file.</p><button data-kit="B">Share B ZIP</button> <button data-kit="B" data-qr>Check B QR</button></div>
+<div><b>Reviewer · public</b><p>Public proof and instructions.</p><button data-kit="reviewer">Reviewer ZIP</button> <button data-kit="reviewer" data-qr>Proof QR</button></div>
+<div><b>Owner · confidential</b><p>Enrollment reference and recovery guide.</p><button data-kit="owner">Owner ZIP</button></div>
+</div>
+<div id="kitConfirm" class="tile" hidden><p id="kitWarning"></p><button id="kitCancel">Cancel</button> <button id="kitAccept" class="primary"></button></div>
+<p id="kitNote" role="status"></p>
+<div id="qrView" hidden><h3 id="partText" aria-live="polite"></h3>
+<canvas id="qrImage" aria-label="HatXOR transfer QR"></canvas>
+<div class="row wraprow"><button id="prevPart">Previous</button><button id="nextPart">Next part</button><button id="partSave">Save part PNG</button><button id="closeParts">Close QR</button></div>
+<p>Scan every part into HatXOR Verify or import the saved PNGs. Private codes contain the opening. Avoid cloud scanners and photo backups.</p></div></details>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>XOR Lab · v7 · Bitcoin, XOR and BIP39 maps</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a href="#work" class="skip">Skip to workspace</a>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 38 38" width="36" height="36" aria-hidden="true"><rect width="38" height="38" rx="12" fill="#113e39"/><g fill="none" stroke-width="3.8" stroke-linecap="round"><path d="M9 10Q16 10 19 19T29 28" stroke="#c9f984"/><path d="M9 28Q16 28 19 19T29 10" stroke="white"/></g></svg>XOR Lab <small>v7</small></div>
+<nav aria-label="Workspace"><button data-page="explore">Maps</button><button data-page="split">Split</button><button data-page="verify">Verify</button><button data-page="recover">Recover</button><button data-page="compare">Compare</button></nav>
+<div class="tools"><span class="live">Offline</span><button class="lite" id="safety"><i data-icon="shield"></i>Safety</button><button class="icon" title="Clear this demo" aria-label="Clear this demo" id="clear"><i data-icon="trash"></i></button></div>
+</div></header>
+<main id="work" class="wrap" tabindex="-1">
+<noscript>This offline demo requires JavaScript.</noscript>
+<div class="ribbon"><i data-icon="flask"></i><span><b>Research demo</b> · Use disposable examples only. Never enter real wallet words or send funds.</span></div>
+<div id="error" role="alert" hidden></div>
+<section id="split" class="view">
+<div class="intro"><div><h1>Split a mnemonic</h1><p>One original, two private shares. Both shares from the same route recover the original.</p></div>
+<div class="row"><button id="mapSplit">Trace private pair</button><button id="new"><i data-icon="refresh"></i>New demo</button></div></div>
+<div class="layout">
+<article class="diagram">
+<div class="between"><span class="tag" id="source"></span><span class="micro" id="routeTag"></span></div>
+<div class="origin"><div class="between"><span class="symbol"><i data-icon="key"></i></span><span class="lock"><i data-icon="lock"></i>Full secret</span></div>
+<h2>Original mnemonic</h2><p><span id="wordBits"></span></p>
+<button data-show="E">View original<i data-icon="eye"></i></button></div>
+<div class="fork">
+<svg viewBox="0 0 400 84" preserveAspectRatio="none" aria-hidden="true"><path d="M200 0V42 M100 84V56 Q100 42 114 42 H286 Q300 42 300 56 V84"/><path d="M96 78L100 83L104 78 M296 78L300 83L304 78"/></svg>
+<button id="xorInfo" title="Explore the XOR equation">⊕ XOR</button>
+</div>
+<div class="pair">
+<div class="share a"><div class="between"><span class="letter">A</span><span class="lock"><i data-icon="lock"></i>Private</span></div><h2>Share A</h2><p><span class="numWords"></span> words · Holder A</p><button data-show="A">View words<i data-icon="eye"></i></button></div>
+<div class="share b"><div class="between"><span class="letter">B</span><span class="lock"><i data-icon="lock"></i>Private</span></div><h2>Share B</h2><p><span class="numWords"></span> words · Holder B</p><button data-show="B">View words<i data-icon="eye"></i></button></div>
+</div>
+<div class="caption"><i data-icon="split"></i>Keep the two cards in separate places.</div>
+</article>
+<article class="settings">
+<div class="between"><h2>Backup settings</h2><i data-icon="tune"></i></div>
+<div class="between"><h3>Mnemonic size</h3><button id="changeLength" class="lite">12 words · Change</button></div><h3>Recovery route</h3>
+<div class="row"><select id="route" aria-label="Recovery route"></select><button id="add" class="nowrap"><i data-icon="plus"></i>Add route</button></div>
+<p>Each route creates a fresh pair for the same original. Use any one complete pair.</p>
+<hr>
+<h3>Split method</h3>
+<div class="seg"><button id="plain">Seed XOR</button><button id="zk">Verifiable XOR</button></div>
+<div id="why"></div>
+<button class="primary wide" id="issue"></button>
+<button class="wide" id="toRecover">Rehearse recovery<i data-icon="arrow"></i></button>
+<div id="issued" hidden><button id="save" class="wide"><i data-icon="download"></i>Save public proof</button><p>Open each share card to save its private check file.</p></div>
+</article>
+</div>
+<details id="reference"><summary>Enrollment ID for a separate reviewer</summary><p>This fingerprint identifies the original’s commitment data. A reviewer who trusts this enrollment can retain the full ID and intended route before checking the public proof. The ID links routes. It cannot identify a Bitcoin wallet.</p><code id="enrolled"></code><p id="enrollRoute"></p></details>
+<details><summary>What should I keep private?</summary><div class="guide">
+<p><b>Original mnemonic</b> · Anyone with these words and the required passphrase can recreate the wallet. This copy bypasses the split.</p>
+<p><b>Shares A and B</b> · Each holder keeps only their own words, route label and private check file. Never send them to a reviewer. The file lets the holder check the words. Recovery only needs the pair of word cards.</p>
+<p><b>Public record</b> · The proof JSON may go to a reviewer. The enrollment ID links routes. Addresses can link transactions. Keep metadata off public channels unless necessary.</p></div></details>
+</section>
+
+<section class="view" id="verify" hidden>
+<div class="intro"><div><h1>Verify a split</h1><p>Check the public statement, then let each holder check one private copy.</p></div><button data-go="split"><i data-icon="back"></i>Split</button></div>
+<article id="review7"><div id="checks"></div><p>Last checks for this record in this tab. A rehearsal counts here only for the same local pair. An address requires a separate expectation. Editing the target or verifying again resets this report.</p></article>
+<div class="layout">
+<article>
+<div class="between"><h2>Public proof</h2><span class="tag">Experimental</span></div>
+<p>The proof checks A ⊕ B = E for three committed values of equal width. E represents the original. It makes no claim about a wallet, delivery or storage.</p>
+<div class="row wraprow"><button id="useProof">Load current route</button><button id="sample">Public example</button><button id="choose"><i data-icon="upload"></i>Open proof JSON</button><input type="file" accept=".json" id="proofFile" hidden></div>
+<div class="tile" id="loaded">No public file loaded.</div>
+<label for="expected">Expected enrollment ID <small>optional · 64 hex characters</small></label>
+<input id="expected" autocomplete="off" spellcheck="false" placeholder="From a separate, trusted source" maxlength="80">
+<label for="expectedRoute">Expected route <small>optional</small></label>
+<select id="expectedRoute"></select>
+<p id="trust"></p>
+<button class="primary wide" id="verifyBtn">Verify public proof<i data-icon="shield"></i></button>
+<div role="status" id="proofResult" hidden></div>
+<details id="metadata" hidden><summary>Public record details</summary><div id="recordDetails"></div><button id="download" class="wide"><i data-icon="download"></i>Save public proof</button></details>
+</article>
+<article>
+<div class="between"><h2>Holder check</h2><span class="lock"><i data-icon="lock"></i>Private</span></div>
+<p id="holderIntro">Verify a proof first. A holder can then compare their words and private check file with the corresponding commitments.</p>
+<fieldset id="holder" disabled>
+<label for="role">Holder</label><select id="role"><option value="A">Holder A</option><option value="B">Holder B</option></select>
+<button id="localHolder" class="wide">Check this demo’s share</button>
+<details><summary>Check a transcribed demo card</summary>
+<label for="holderWords">12 or 24 demo words</label><textarea id="holderWords" rows="4" maxlength="400" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+<label for="opening">Private check file</label><input type="file" id="opening" accept=".json">
+<button id="checkFile" class="wide">Check private copy</button>
+</details>
+</fieldset>
+<div id="holderResult" role="status" hidden></div>
+<p>Each file holds one or two private commitment openings. Keep it with the corresponding holder. Never upload it as a public proof.</p>
+<button class="wide" data-go="recover">Go to recovery<i data-icon="arrow"></i></button>
+</article></div></section>
+
+<section class="view" id="recover" hidden>
+<div class="intro"><div><h1>Rehearse recovery</h1><p>Decode both shares, XOR their entropy and compute a fresh BIP39 checksum.</p></div><button data-go="split"><i data-icon="back"></i>Split</button></div>
+<div class="layout">
+<article>
+<h2>Choose two demo cards</h2>
+<p id="sessionNote"></p>
+<div class="seg"><button id="auto">This session</button><button id="manual">Type demo words</button></div>
+<div id="fromSession"><div class="cols"><label>Share A<select id="pickA"></select></label><label>Share B<select id="pickB"></select></label></div>
+<button id="mix" class="lite">Try a mismatched pair</button></div>
+<div id="typed" hidden>
+<p>Use only cards from this lab. Never paste an existing wallet backup.</p>
+<label id="compareOption"><input type="checkbox" id="localCompare" checked> Compare with the current demo’s original</label>
+<label>Share A · 12 or 24 words<textarea id="typedA" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="400" rows="3"></textarea></label>
+<label>Share B · 12 or 24 words<textarea id="typedB" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="400" rows="3"></textarea></label></div>
+<hr><h2>Wallet check</h2>
+<p>The words recover the mnemonic. The address also depends on the passphrase, network, path and address type.</p>
+<div class="cols">
+<label>Bitcoin network<select id="net"><option value="tb">Testnet</option><option value="bc">Mainnet · demo only</option></select></label>
+<label>Address type<select id="type"><option value="84">Native SegWit · 84</option><option value="44">Legacy · 44</option><option value="49">Nested SegWit · 49</option><option value="86">Taproot · 86</option></select></label>
+</div>
+<label>Derivation path<input id="path" spellcheck="false" autocomplete="off" maxlength="128"></label>
+<label>Demo passphrase<select id="pass"><option value="">Empty</option><option value="TREZOR">TREZOR · public example</option></select></label>
+<label>Expected address <small>optional · independent check</small><input id="expectedAddress" placeholder="Use a separately saved demo address" maxlength="96" autocomplete="off" spellcheck="false"></label>
+<button class="primary wide" id="restore">Recover and compare<i data-icon="arrow"></i></button></article>
+<article class="results">
+<div class="between"><h2>Recovery report</h2><i data-icon="list"></i></div>
+<p>Local simulation · The app temporarily holds both shares. A public proof never performs this step.</p>
+<div id="reports" role="status"></div>
+<div id="recovered" hidden><button class="wide" data-show="R">View reconstructed words<i data-icon="eye"></i></button></div>
+<details><summary>How the address is checked</summary><p>The app derives the original’s address under the selected settings, then repeats the derivation with the recovered words. An address you supply is checked separately. Changing the settings changes the session reference too.</p><p>A match concerns just one address. It does not prove wallet ownership or the ability to spend. A wrong pair can still make a valid mnemonic.</p></details>
+</article></div></section>
+
+@@PANEL@@
+<section class="view" id="compare" hidden>
+<div class="intro"><div><h1>Compare backup methods</h1><p>What happens when a holder loses a card?</p></div></div>
+<article>
+<div class="between"><h2>Try a loss scenario</h2><span class="tag">Policy simulation</span></div>
+<p>Toggle available cards. The first two methods use a single pair. The SLIP39 example uses one group with a two-of-three threshold.</p>
+<div class="row wraprow" id="availability"><button aria-pressed="true">Card A</button><button aria-pressed="true">Card B</button><button aria-pressed="true">Card C</button></div>
+<div class="tablewrap"><table><thead><tr><th>Backup policy</th><th>Seed XOR</th><th>Verifiable XOR</th><th>SLIP39</th></tr></thead>
+<tbody>
+<tr><th>Can recover here?</th><td id="lossX"></td><td id="lossV"></td><td id="lossS"></td></tr>
+<tr><th>Required cards</th><td>A and B</td><td>A and B</td><td>Any two</td></tr>
+<tr><th>256 bits per secret</th><td>24 words</td><td>24 words + private check file for verification</td><td>33 words</td></tr>
+<tr><th>128 bits per secret</th><td>12 words</td><td>12 words + private check file for verification</td><td>20 words</td></tr>
+<tr><th>Word format</th><td>BIP39</td><td>BIP39</td><td>SLIP39</td></tr>
+<tr><th>Built-in set identifier</th><td>No</td><td>Separate public record</td><td>Yes</td></tr>
+<tr><th>Copy check</th><td>4 or 8 checksum bits</td><td>Checksum + optional commitment check</td><td>RS1024 checksum</td></tr>
+<tr><th>Public XOR proof</th><td>None</td><td>Experimental</td><td>None</td></tr>
+</tbody></table></div>
+<p>These outcomes describe the card policy only. SLIP39 is a separate format with flexible thresholds. This lab does not issue SLIP39 shares. Extra XOR routes allow alternative complete pairs, never arbitrary combinations.</p>
+</article>
+<article class="below"><h2>Local measurements</h2>
+<p id="howMany"></p>
+<div id="timings" hidden><div class="tablewrap"><table><thead><tr><th>Bits</th><th>Operation</th><th>Time (ms)</th><th>Public JSON (bytes)</th><th>Openings per holder (bytes)</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<div class="row wraprow"><button id="measureCSV">Export CSV</button><button id="measureJSON">Export JSON</button><button id="measureReset">Clear timings</button></div></div>
+<p>Successful operations from this tab. Timings include browser scheduling and any generator setup. Recovery measures word decoding and XOR, excluding wallet derivation. Opening bytes describe the optional proof format before file metadata. Exports contain only these five columns.</p></article>
+<article class="below"><h2>Where the proof stops</h2>
+<p>For A, B and E, the proof compares one commitment per 128-bit chunk. The 12-word version uses three commitments. The 24-word version uses six. Each share carries as many entropy bits as the original.</p>
+<p>To connect that statement to a particular backup, a reviewer needs a trusted enrollment ID and route. The dealer’s proof alone cannot establish whose mnemonic was enrolled. Wallet derivation is a separate local exercise. No seed, BIP32 path or address is proved by this circuit.</p>
+<p>For details see BIP39, BIP32, BIP44, BIP49, BIP84, BIP86, the COLDCARD Seed XOR specification and SLIP-0039. This prototype is unaudited and independent of those projects.</p></article>
+</section>
+<section class="view" id="empty" hidden><div class="intro"><h1>Demo cleared</h1></div><article><h2>Start with a fresh example</h2><p>The previous words and proof have been removed from the workspace. Files and printouts you saved separately still exist.</p><button class="primary" id="restart">Create a demo</button></article></section>
+<footer><span>VXS · Steven Hatzakis · XOR research lab</span><span>English BIP39 · Local computation · No autosave</span></footer>
+</main>
+<dialog id="popup" aria-labelledby="popupTitle"><div class="between"><h2 id="popupTitle"></h2><button id="close" class="icon" aria-label="Close"><i data-icon="close"></i></button></div>
+<div id="newPanel" hidden><p>Replacing a demo removes its routes and private check files from this session. Use only disposable material.</p>
+<label>Original and share length<select id="newWidth"><option value="128">12 words · 128 bits</option><option value="256">24 words · 256 bits</option></select></label>
+<button id="random" class="wide primary">Generate fresh demo</button><button id="sequence" class="wide">Use sequential demo bytes</button>
+<p>The same public original with a fresh split each time. The mnemonic starts with “abandon amount liar”. Never fund a demo address.</p>
+<button id="vector" class="wide">Use public zero-entropy example</button><p>Both shares will be identical because A ⊕ A = 0. The zero value is a useful edge case.</p></div>
+<div id="mapPanel" hidden><p>This visible example will replace the current demo and all its routes. Its mnemonic must be treated as public. Never fund it.</p><button class="wide primary" id="confirmMap">Replace demo and split</button></div>
+<div id="clearPanel" hidden><p>Remove all demo values, routes, checks and inputs from this tab? Saved files and printouts will remain.</p><button class="primary wide" id="erase">Clear demo</button></div>
+<div id="safetyPanel" hidden><p><b>Do not use live funds or real wallet data.</b> This is an offline research prototype, with unaudited cryptography and no secure memory erasure. Keep the screen private.</p><p>The original bypasses the split. Each holder should see only their own share and private check file. Both shares together expose the original mnemonic. Keep any passphrase separately.</p><p>Only the public proof JSON is intended for a reviewer. Its enrollment ID can link routes. An address may reveal wallet activity. Screenshots, downloads and printer queues can leave copies.</p><p>The lab uses no analytics or browser storage. Classic lab references can open external sites. Closing or clearing the demo drops the app’s references. It cannot erase memory, backups, screenshots or downloaded files securely.</p></div>
+<div id="cardPanel" hidden>
+<div class="between cardMeta"><span id="cardTag" class="tag"></span><span class="lock"><i data-icon="lock"></i>Private · Demo only</span></div>
+<p id="cardNote"></p>
+<ol id="wordGrid"></ol>
+<div class="row wraprow" id="cardButtons"><button class="primary" id="practice">Hide and check copy</button><button id="print"><i data-icon="printer"></i>Print demo card</button><button id="receipt" hidden>Save private check file</button></div>
+<div id="practicePanel" hidden><label>Transcribe this demo card in order<textarea id="copy" rows="4" maxlength="400" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off"></textarea></label><div class="row"><button id="checkCopy" class="primary">Check copy</button><button id="again">Reveal again</button></div><div id="copyResult" role="status" hidden></div></div>
+<p id="cardFoot"></p></div>
+</dialog>
+<dialog id="wait" aria-labelledby="jobTitle"><h2 id="jobTitle"></h2><progress max="100" id="bar"></progress><p id="jobNote"></p><button id="cancel">Cancel</button></dialog>
+<script>
+'use strict';
+(()=>{
+@@LIB@@
+const exampleFile=@@EXAMPLE@@;
+const classicSource=@@CLASSIC@@;
+@@UI@@
+@@REPORT@@
+@@MAPS@@
+})();
+</script>
+</body>
+</html>

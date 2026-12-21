@@ -1,0 +1,52 @@
+<section class="view" id="explore" hidden>
+<div class="atlasTop"><div class="atlasNav" aria-label="Map views" role="group">
+<button data-map="key"><span>1</span>Bitcoin <em>key</em></button>
+<button data-map="tri"><span>2</span>XOR <em>triplets</em></button>
+<button data-map="fano"><span>3</span>Fano <em>plane</em></button>
+<button data-map="entropy"><span>4</span>BIP39 <em>entropy</em></button>
+</div>
+<div class="atlasAside"><button id="classicTools" data-map="classic" title="Paper I, lessons, key-splitting studio and use cases">Classic lab</button><button id="mapsFull">Expand</button></div></div>
+<div id="mapWarning" role="alert" hidden></div>
+<div id="frameBox" hidden></div>
+<div id="entropyBody">
+<div class="intro"><div><h1>BIP39 entropy map</h1><p>Explore one byte at a time. Select a cell to see how the words and checksum change.</p></div><button id="shuffle"><i data-icon="refresh"></i>Random point</button></div>
+<div class="atlasLayout">
+<article class="atlasChart">
+<div class="between"><h2 id="whichByte">Byte 1</h2><div class="mapArrows"><button id="prior" aria-label="Previous byte">←</button><button id="next" aria-label="Next byte">→</button></div></div>
+<div id="lattice" role="group" aria-label="Select a byte by hexadecimal row and column. Arrow keys move between cells."></div>
+<div class="chartLegend"><span><b></b> Selected</span><span>Checksum</span><div></div><span id="checkRange">0 – F</span></div>
+</article>
+<article class="atlasTools">
+<div class="between"><h2>Selected value</h2><span class="tag" id="pointSource"></span></div>
+<div class="seg"><button id="w128">12 words · 128 bits</button><button id="w256">24 words · 256 bits</button></div>
+<div class="between"><h3>Entropy · hex bytes</h3><button class="lite" id="editValue">Go to value</button></div>
+<div id="editBox" hidden>
+<label>Demo integer · decimal or 0x hex<input id="numberInput" maxlength="80" autocomplete="off" spellcheck="false"></label>
+<div class="row"><button id="locate">Go</button><button id="cancelEdit">Cancel</button></div></div>
+<div id="byteChips"></div>
+<div class="bytesHelp">Pick a byte above to edit it on the grid. Row first, then column.</div>
+<div class="between codeLine"><h3>Checksum</h3><code id="checkBits"></code></div>
+<div class="between"><h3>Mnemonic preview</h3><button class="lite" id="wordToggle">Reveal words</button></div>
+<div id="wordPreview"></div>
+<button id="splitPoint" class="wide primary">Split this demo value<i data-icon="arrow"></i></button>
+<p id="mapCaution">Map numbers are visible. Only use disposable data. The Bitcoin map interprets this number as a raw key. Use Recover to derive a wallet address from the words.</p>
+</article>
+</div>
+<article class="below" id="traceBox">
+<div class="between"><h2>Trace a mnemonic split</h2><span class="tag" id="traceId"></span></div>
+<p>These actions reveal private demo coordinates. Open a value on this grid or follow all three to their exact cell on the XOR triplet map.</p>
+<div class="row wraprow"><button data-point="E">Original E</button><button data-point="A">Share A</button><button data-point="B">Share B</button><button class="primary" id="pairTrace">Show XOR triplet</button><button id="bits">Reveal private bits</button></div>
+<div id="fullBits" hidden></div>
+</article>
+<details><summary>How do the maps connect?</summary>
+<p>Each grid cell changes the highlighted byte while every other byte stays fixed. X and Y are the low and high hexadecimal digits. Moving the highlight lets you reach the whole 128- or 256-bit space. The last word includes the checksum. Highlighted word positions contain bits of this byte or the checksum.</p>
+<p>Map tabs keep the selected integer wherever it fits. Changing its encoding width changes its words. The active split stays unchanged until you explicitly replace it. The Fano plane has its own three-bit example.</p>
+<p>In the Bitcoin key map the selected number is a private scalar. A BIP39 wallet instead derives keys from words and a passphrase. The Classic lab includes the original key-splitting proof tools, lessons and research.</p></details>
+<details><summary>Four-bit XOR playground</summary>
+<div class="layout">
+<div><h3>Pairs for <span id="fourTitle"></span></h3><label>Choose E<input type="range" min="0" max="15" step="1" value="5" id="four"></label>
+<div class="numbers" id="numbers"></div><div id="pairMap"></div>
+<p id="pairCount"></p></div>
+<div><h3>A ⊕ B = E</h3><div class="bitmath" id="bitmath"></div><p>Choose any pair. Each bit of the result is 1 exactly when the two input bits differ.</p><button class="wide" id="smallTrace">Trace this four-bit triplet</button></div>
+</div></details>
+</div></section>

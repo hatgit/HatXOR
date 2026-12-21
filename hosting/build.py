@@ -1,0 +1,75 @@
+"""Build a new, allowlisted static Vercel project. No network or dependencies."""
+from base64 import b64encode
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = 'hatxor_v7_5_1.html'
+VERIFY = 'hatxor_verify_v7_5.html'
+SUMS = 'SHA256SUMS-7.5.1.txt'
+
+
+def script_policy(html, classic=False):
+    sources = [html]
+    if classic:
+        child, _ = json.JSONDecoder().raw_decode(html.split('const classicSource=', 1)[1])
+        sources.append(child)
+    hashes = []
+    for source in sources:
+        scripts = re.findall(r'<script>(.*?)</script>', source, re.S)
+        if not scripts or len(scripts) != len(re.findall(r'<script\b', source, re.I)):
+            raise ValueError('Review script tags before publishing')
+        for script in scripts:
+            digest = sha256(script.replace('\r\n', '\n').encode()).digest()
+            hashes.append("'sha256-" + b64encode(digest).decode() + "'")
+    return ' '.join(hashes)
+
+
+def build(target):
+    data = {name: (ROOT/name).read_bytes() for name in (APP, VERIFY)}
+    hashes = {name: sha256(raw).hexdigest() for name, raw in data.items()}
+    pinned = (ROOT/SUMS).read_text().splitlines()
+    checksums = ''.join(f'{digest}  {name}\n' for name, digest in hashes.items())
+    if not all(line in pinned for line in checksums.splitlines()):
+        raise ValueError('Release checksum mismatch')
+    template = Path(__file__).with_name('index.html').read_text()
+    index = (template.replace('{{APP}}', hashes[APP]).replace('{{VERIFY}}', hashes[VERIFY])
+             .replace('{{SIZE}}', str(round(len(data[APP])/1000))))
+    data.update({'index.html': index.encode(), SUMS: checksums.encode()})
+    common = {
+        'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+        'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+        'Cache-Control': 'no-store, no-transform',
+    }
+    def rule(path, headers):
+        return {'source': path, 'headers': [{'key': k, 'value': v} for k,v in headers.items()]}
+    rules = [rule('/(.*)', common)]
+    for name in ('index.html', APP, VERIFY):
+        scripts = "'none'" if name == 'index.html' else script_policy(data[name].decode(), name == APP)
+        csp = ("default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; "
+               "form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; "
+               "script-src-attr 'none'; script-src " + scripts)
+        if name == APP:
+            csp += "; img-src data:; frame-src about:"
+        elif name == VERIFY:
+            csp += "; img-src blob:"
+        for path in (['/', '/index.html'] if name == 'index.html' else ['/'+name]):
+            rules.append(rule(path, {'Content-Security-Policy': csp}))
+    config = {'framework': None, 'outputDirectory':'public', 'cleanUrls':False, 'headers':rules}
+    # Never merge with an existing site or copy unrelated material.
+    target.mkdir()
+    public = target/'public'
+    public.mkdir()
+    for name, raw in data.items():
+        (public/name).write_bytes(raw)
+    (target/'vercel.json').write_text(json.dumps(config, indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    target = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'hatxor-site'
+    build(target)
+    print('Static project ready:', target)

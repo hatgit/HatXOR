@@ -1,0 +1,22 @@
+.desk{display:grid;grid-template-columns:1fr 1.07fr;gap:26px;align-items:start}
+.tasks{display:grid;gap:12px}
+.tasks button{display:grid;grid-template-columns:38px 1fr 18px;align-items:center;gap:14px;padding:21px 18px;text-align:left;white-space:normal;border-radius:16px}
+.tasks button:hover,.tasks button:focus-visible{background:#edf8f1;border-color:var(--green)}
+.tasks button i:first-child{background:#e3f1e9;width:38px;height:38px;border-radius:13px;display:grid;place-items:center;color:#145447}
+.tasks b{font-size:18px;display:block;margin-bottom:5px}
+.tasks small,#assurance small,#assurance .fine{display:block;font-size:13px;color:var(--soft);font-weight:450;line-height:1.45}
+#assurance h2{margin:0}
+#observations>div{padding:9px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);font-size:14px}
+#observations strong{border-radius:7px;padding:4px 8px;font-size:12px;text-align:center;background:#eef1ef;max-width:48%}
+#observations strong.ok{background:#dcf6e6;color:#13563f}
+#observations strong.bad{background:#ffede9;color:#942e1d}
+#nextCheck,#taskNote{padding:13px 16px;border-left:3px solid var(--green);background:#ecf6ef;font-size:14px;border-radius:4px}
+#otherRun{margin-bottom:14px}
+#assurance .fine{margin:10px 0 0}
+@media(max-width:1280px){.bar{flex-wrap:wrap;gap:4px;padding-top:10px}nav{order:3;width:100%;justify-content:center;padding-bottom:8px}}
+@media(max-width:830px){.desk{grid-template-columns:1fr}.tasks button{padding:15px;gap:10px}}
+@media(max-width:520px){nav{justify-content:space-between;gap:0}nav button{padding:6px 3px;font-size:12px;min-width:0}#assurance{padding:15px}}
+@media(max-width:355px){nav{display:grid;grid-template-columns:repeat(3,1fr)}}
+#verify.publicOnly>.layout{grid-template-columns:1fr}
+#verify.publicOnly #addressStatus,#verify.publicOnly #addressStatus+p{display:none}
+#taskReport{margin-top:12px}

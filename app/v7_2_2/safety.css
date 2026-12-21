@@ -1,0 +1,12 @@
+.startPanel{padding:14px;border:1px solid var(--line);border-radius:14px;margin-top:16px}
+.startPanel h3{margin:0;font-size:17px}
+#startupStatus{font-size:13px}
+.testRow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.testRow b{font-size:12px;padding:3px 9px;border-radius:16px}
+#safety[data-result=passed],.testRow .passed{color:#055737;background:#e0f6e8}
+#safety[data-result=failed],.testRow .failed,#startupAdvice{background:#ffe8e5;color:#a22119}
+#safetyMark{font-weight:800}
+.startPanel p{font-size:13px;line-height:1.5}
+#replacePanel .row,#mapPanel .row{gap:10px;flex-wrap:wrap}
+#replacePanel button,#mapPanel button{flex:auto}
+#replacePanel #acceptDemo,#mapPanel #confirmMap{color:#9d271e;border-color:#eab7ad}

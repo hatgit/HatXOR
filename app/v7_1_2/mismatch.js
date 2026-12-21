@@ -1,0 +1,23 @@
+$('tourMix').onclick=()=>practice('Checking a mixed pair',async(t,progress,valid)=>{
+  const demo=enroll(fixedDemo>>128n,128,'fixed');
+  const first=split(demo),second=split(demo);
+  const mixed=recover(words(first.A,128),words(second.B,128));
+  ensure(mixed.E!==demo.E,'The two random masks matched. Run the experiment again.');
+  const settings=['','bc','84',tutorialPath];
+  progress('wallet',0.1);
+  const expected=await wallet(words(demo.E,128),...settings);
+  if(!valid())return;
+  progress('wallet',0.6);
+  const actual=await wallet(mixed.phrase,...settings);
+  if(!valid())return;
+  ensure(actual!==expected,'The addresses matched. Repeat this experiment.');
+  $('mixOriginal').textContent=expected;
+  $('mixResult').textContent=actual;
+  $('mixAddresses').hidden=false;
+  $('mixHint').hidden=$('tourMix').hidden=true;
+  $('tourContinue').hidden=false;
+  $('tourTitle').textContent='Two valid cards, a different wallet';
+  $('tourInfo').textContent='Both BIP39 checksums passed. Card A came from route 1 and B from route 2. Compare their first receiving address with the original at the same BIP84 path.';
+  $('tourContinue').focus({preventScroll:true});
+});
+$('tourContinue').onclick=()=>tourStage(0);

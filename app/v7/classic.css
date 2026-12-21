@@ -1,0 +1,18 @@
+
+body.mapped{--bar:0px}
+body.mapped #bar,body.mapped .sh-back,body.mapped #side>h1 span:not(#mapLabel7),body.mapped .viewseg,body.mapped .viewseg+div,body.mapped #side>.sub,body.mapped #side>.sh-exp{display:none!important}
+body.mapped #side>h1{font-size:21px;letter-spacing:-.65px;margin:2px 0 11px}
+body.mapped #side{padding-top:14px}
+body.mapped #shortcut{margin-bottom:10px}
+body.mapped .safety{border-radius:9px}
+body.mapped #app{height:100%}
+body.mapped #app button{border-radius:7px}
+body.mapped #app #stage{isolation:isolate}
+#v7hint{color:var(--muted);font-size:12px;margin:7px 0 9px;line-height:1.45}
+body.v-key #toggleScale{display:block}
+#toggleScale{display:none;position:absolute;right:12px;top:10px;z-index:5;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:12px;padding:7px 10px}
+body.cleanScale #scalebar,body.cleanScale #gauge,body.touring #toggleScale{display:none!important}
+body.v-key:not(.cleanScale) #toggleScale{right:15px;top:54px}
+@media(max-width:860px){
+  body.v-key #toggleScale,body.v-key:not(.cleanScale) #toggleScale{top:auto;bottom:44px;right:10px}
+}
