@@ -4,6 +4,10 @@ HatXOR is an open-source research lab for XOR secret sharing, verifiable Bitcoin
 
 The app is a single self-contained HTML file. It runs offline, makes no network requests and needs no installation.
 
+**Try it online:** [hatxor.stevenhatzakis.com](https://hatxor.stevenhatzakis.com) serves the same two files as this release, byte for byte. You can also download them there and check their SHA-256.
+
+**Watch the demo:** [`media/hatxor-demo.mp4`](media/hatxor-demo.mp4) is a 2 minute 19 second walkthrough with voiceover, covering the split wizard, the XOR maps and the standalone verifier.
+
 > **Research demo only.** Use disposable examples. Never enter real wallet words or keys, and never send funds to an address the app shows. The software has not had an independent security audit. See [SECURITY.md](SECURITY.md).
 
 ## Use it
