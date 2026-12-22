@@ -1,5 +1,9 @@
 # Changelog
 
+## Paper I 3.7.3 · 22 December 2026
+
+- Typesetting fixes only. Klooß now renders correctly in Section 3 and the bibliography, and the blinding of S in the exact-profile prover is written θ so that ρ keeps a single meaning. 3.7.3 replaces 3.7.2 in `paper/`.
+
 ## Paper I 3.7.2 · 22 December 2026
 
 - Layout and placement fixes; no claim, protocol or app changes. Quantum scope is now its own subsection (8.3) covering every profile, and adds that research-2 hiding against Grover search costs about 2^64 for 12 words, the same search that applies to a wallet's public key. Section 7 now says the exact profile is the only compressed *scalar* construction analysed. The witness-sharing and approach tables are numbered (Tables 1 and 3), captioned and set ragged-right. 3.7.1 is replaced by 3.7.2 in `paper/`.

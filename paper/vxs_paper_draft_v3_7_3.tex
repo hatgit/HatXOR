@@ -1,4 +1,4 @@
-% Paper I, V3.7.2 research draft. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+% Paper I, V3.7.3 research draft. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
@@ -40,7 +40,7 @@
 \author{Steven Hatzakis\thanks{Independent researcher.
 Anthropic Claude assisted with the original draft, code and calculations.
 OpenAI Codex assisted with the revision, interface and tests. Independent review is welcome.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\\\small\url{https://stevenhatzakis.com}\quad\url{https://github.com/hatgit/HatXOR}}
-\date{Paper I, research draft v3.7.2 \quad December 2026}
+\date{Paper I, research draft v3.7.3 \quad December 2026}
 
 \begin{document}
 \maketitle
@@ -224,7 +224,7 @@ prove satisfiability of an arithmetic circuit with $N$ multiplication gates in $
 + O(1)$ group elements, without trusted setup, under discrete log. The Fiat--Shamir
 transform~\cite{fs86} makes both non-interactive in the random-oracle model~\cite{br93}, provided
 the full statement is hashed~\cite{bpw12}. For multi-round protocols such as Bulletproofs see Attema,
-Fehr and Klooß~\cite{afk22}.
+Fehr and Kloo\ss{}~\cite{afk22}.
 
 \section{What one share reveals}\label{sec:entropy}
 Let $P$ have any distribution on valid secrets, and take $K$ independently and uniformly
@@ -692,12 +692,12 @@ two inner-product scalars before $e$.
 
 \paragraph{Honest prover for the exact profile.}
 Draw mask vectors $s_L,s_R$ and independent field elements
-$\alpha,\beta,\rho,\nu$ and $\tau_j$ for $j\in J$. Send the first points
+$\alpha,\beta,\theta,\nu$ and $\tau_j$ for $j\in J$. Send the first points
 \[
 \begin{aligned}
  A_I&=[a_L,\mathbf g]+[a_R,\mathbf h]+\alpha H,&
  A_O&=[a_O,\mathbf g]+\beta H,\\
- S&=[s_L,\mathbf g]+[s_R,\mathbf h]+\rho H,& A_q&=\nu G.
+ S&=[s_L,\mathbf g]+[s_R,\mathbf h]+\theta H,& A_q&=\nu G.
 \end{aligned}
 \]
 After $y,z$ define
@@ -710,7 +710,7 @@ After $y,z$ define
 For coefficient $t_j$ of $\langle a(X),b(X)\rangle$ send
 $T_j=t_jG+\tau_jH$ for $j\in J$. At $x$ send
 $\hat t=\langle a(x),b(x)\rangle$,
-$\mu=x\alpha+x^2\beta+x^3\rho$ and
+$\mu=x\alpha+x^2\beta+x^3\theta$ and
 $\tau_x=x^2d\cdot\gamma+\sum_{j\in J}x^j\tau_j$.
 The coefficient $t_2=c+\delta+d\cdot v$ follows from the circuit.
 After $w$, fold the two evaluated vectors with current bases $g,h$
@@ -1342,7 +1342,7 @@ why the shares use XOR rather than modular addition
 \begin{thebibliography}{99}\small
 \bibitem{crss26} M.~Abe, D.~Balb{\'a}s, D.~Bui, M.~Ohkubo, Z.~Shang, A.~Takahashi, M.~Tibouchi. Critical-round special soundness for multi-round proofs. IACR ePrint 2026/1679. \url{https://eprint.iacr.org/2026/1679}.
 \bibitem{aab24} M.~A.~Aardal, D.~F.~Aranha, K.~Boudgoust, S.~Kolby, A.~Takahashi. Aggregating Falcon signatures with LaBRADOR. CRYPTO 2024, LNCS 14920, 71--106.
-\bibitem{afk22} T.~Attema, S.~Fehr, M.~Klooß. Fiat--Shamir transformation of multi-round interactive proofs. Journal of Cryptology 36, article 36 (2023). \url{https://doi.org/10.1007/s00145-023-09478-y}.
+\bibitem{afk22} T.~Attema, S.~Fehr, M.~Kloo\ss. Fiat--Shamir transformation of multi-round interactive proofs. Journal of Cryptology 36, article 36 (2023). \url{https://doi.org/10.1007/s00145-023-09478-y}.
 \bibitem{bip32} P.~Wuille. BIP-32: Hierarchical deterministic wallets. 2012.
 \bibitem{bip39} M.~Palatinus, P.~Rusnak, A.~Voisine, S.~Bowe. BIP-39: Mnemonic code for generating deterministic keys. 2013.
 \bibitem{bl88} J.~Benaloh, J.~Leichter. Generalized secret sharing and monotone functions. CRYPTO 1988.
