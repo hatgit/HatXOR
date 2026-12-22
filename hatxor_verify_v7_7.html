@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>HatXOR Verify · 7.5</title>
+<title>HatXOR Verify · 7.7</title>
 <style>
 *{box-sizing:border-box}body{background:#f2f5f1;color:#15362f;margin:0;font:16px/1.5 system-ui,sans-serif}main{width:min(730px,92%);margin:24px auto 56px}
 header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}header b{font-size:20px;margin-right:auto}dialog{color:#15362f;border:none;border-radius:15px;padding:26px}dialog::backdrop{background:#15362f}body.covered main{visibility:hidden}small{font-weight:500;color:#45635a}h1,h2,p{margin:0 0 12px}h1{margin-top:20px;font-size:clamp(26px,5vw,36px);letter-spacing:-1px}h2{font-size:20px}
@@ -13,7 +13,7 @@ output{display:block;overflow-wrap:anywhere;white-space:pre-line;padding:12px;bo
 .good{color:#09584b;background:#e0f7e8}.error{color:#892e12;background:#ffebe2}.warning{color:#764518;background:#fff2db}
 #private{border-top:4px solid #b4692d}fieldset{border:0;margin:0;padding:0;min-width:0}p{color:#45635a;font-size:15px}code{overflow-wrap:anywhere}a{color:#09584b}
 </style></head><body><main>
-<header><b>HatXOR <small>Verify · 7.5</small></b><button id="hide">Hide</button><button id="wipe">Clear all</button></header>
+<header><b>HatXOR <small>Verify · 7.7</small></b><button id="hide">Hide</button><button id="wipe">Clear all</button></header>
 <h1>Check a mnemonic split</h1>
 <p>Offline research demo · Disposable examples only. Extract the ZIP first. Open a trusted copy of this verifier separately. No wallet connection or original mnemonic is needed.</p>
 <section><h2>1 · Public proof</h2>
@@ -35,15 +35,15 @@ output{display:block;overflow-wrap:anywhere;white-space:pre-line;padding:12px;bo
 <details id="info" hidden><summary>Record details</summary><output id="record"></output></details>
 </section>
 <section id="private"><h2>2 · Check one holder’s card</h2>
-<p>Optional and private. Each holder uses their own device. Public reviewers can stop after step 1. Never send words or a private file to the reviewer.</p>
+<p>Optional and private. Each holder uses their own device. Public reviewers can stop after step 1. Never send words to the reviewer. 7.7 proofs need only the words. Proofs from 7.6 also need the holder’s private check file.</p>
 <fieldset id="gate" disabled>
 <label>My role<select id="role"><option>A</option><option>B</option></select></label>
-<label>Private check JSON<input id="privateFile" type="file" accept=".json"></label>
+<div id="legacy" hidden><label>Private check JSON · 7.6 proofs only<input id="privateFile" type="file" accept=".json"></label>
 <details><summary>Import private QR parts</summary>
 <p>Select exported PNGs together or one at a time. For photos, use a supported browser or paste text from a trusted offline scanner. Avoid cloud services.</p>
 <label>QR images<input id="privateImages" type="file" multiple accept="image/png,image/jpeg"></label>
 <label>Scanned text · one part per line<textarea id="privateText" maxlength="6000" autocomplete="off" spellcheck="false" autocapitalize="none"></textarea></label>
-<button id="privateAdd">Add parts</button> <button id="privateReset">Clear transfer</button></details>
+<button id="privateAdd">Add parts</button> <button id="privateReset">Clear transfer</button></details></div>
 <output id="privateStatus" aria-live="polite"></output>
 <label>One share · never the original<textarea rows="3" id="words" autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off" maxlength="400"></textarea></label>
 <button id="check" class="primary">Check this share privately</button>
@@ -166,6 +166,61 @@ function sha256(msg) {
   }
   const out = new Uint8Array(32), odv = new DataView(out.buffer);
   [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i) => odv.setUint32(i*4, v));
+  return out;
+}
+const M64 = (1n << 64n) - 1n;
+const rotr64 = (x, n) => ((x >> n) | (x << (64n - n))) & M64;
+const K512 = ['428a2f98d728ae22','7137449123ef65cd','b5c0fbcfec4d3b2f','e9b5dba58189dbbc',
+'3956c25bf348b538','59f111f1b605d019','923f82a4af194f9b','ab1c5ed5da6d8118','d807aa98a3030242',
+'12835b0145706fbe','243185be4ee4b28c','550c7dc3d5ffb4e2','72be5d74f27b896f','80deb1fe3b1696b1',
+'9bdc06a725c71235','c19bf174cf692694','e49b69c19ef14ad2','efbe4786384f25e3','0fc19dc68b8cd5b5',
+'240ca1cc77ac9c65','2de92c6f592b0275','4a7484aa6ea6e483','5cb0a9dcbd41fbd4','76f988da831153b5',
+'983e5152ee66dfab','a831c66d2db43210','b00327c898fb213f','bf597fc7beef0ee4','c6e00bf33da88fc2',
+'d5a79147930aa725','06ca6351e003826f','142929670a0e6e70','27b70a8546d22ffc','2e1b21385c26c926',
+'4d2c6dfc5ac42aed','53380d139d95b3df','650a73548baf63de','766a0abb3c77b2a8','81c2c92e47edaee6',
+'92722c851482353b','a2bfe8a14cf10364','a81a664bbc423001','c24b8b70d0f89791','c76c51a30654be30',
+'d192e819d6ef5218','d69906245565a910','f40e35855771202a','106aa07032bbd1b8','19a4c116b8d2d0c8',
+'1e376c085141ab53','2748774cdf8eeb99','34b0bcb5e19b48a8','391c0cb3c5c95a63','4ed8aa4ae3418acb',
+'5b9cca4f7763e373','682e6ff3d6b2b8a3','748f82ee5defb2fc','78a5636f43172f60','84c87814a1f0ab72',
+'8cc702081a6439ec','90befffa23631e28','a4506cebde82bde9','bef9a3f7b2c67915','c67178f2e372532b',
+'ca273eceea26619c','d186b8c721c0c207','eada7dd6cde0eb1e','f57d4f7fee6ed178','06f067aa72176fba',
+'0a637dc5a2c898a6','113f9804bef90dae','1b710b35131c471b','28db77f523047d84','32caab7b40c72493',
+'3c9ebe0a15c9bebc','431d67c49c100d4c','4cc5d4becb3e42b6','597f299cfc657e2a','5fcb6fab3ad6faec',
+'6c44198c4a475817'].map(h => BigInt('0x' + h));
+function sha512(msg) {
+  const len = msg.length, total = Math.ceil((len + 17) / 128) * 128;
+  const buf = new Uint8Array(total); buf.set(msg); buf[len] = 0x80;
+  let bits = BigInt(len) * 8n;
+  for (let i = 0; i < 8; i++) { buf[total - 1 - i] = Number(bits & 0xffn); bits >>= 8n; }
+  let h = [0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+           0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n];
+  const w = new Array(80);
+  for (let off = 0; off < total; off += 128) {
+    for (let i = 0; i < 16; i++) {
+      let v = 0n; for (let j = 0; j < 8; j++) v = (v << 8n) | BigInt(buf[off + i * 8 + j]);
+      w[i] = v;
+    }
+    for (let i = 16; i < 80; i++) {
+      const a1 = w[i - 15], b1 = w[i - 2];
+      const s0 = rotr64(a1, 1n) ^ rotr64(a1, 8n) ^ (a1 >> 7n);
+      const s1 = rotr64(b1, 19n) ^ rotr64(b1, 61n) ^ (b1 >> 6n);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & M64;
+    }
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (let i = 0; i < 80; i++) {
+      const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+      const ch = (e & f) ^ ((~e & M64) & g);
+      const t1 = (hh + S1 + ch + K512[i] + w[i]) & M64;
+      const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) & M64;
+      hh = g; g = f; f = e; e = (d + t1) & M64; d = c; c = b; b = a; a = (t1 + t2) & M64;
+    }
+    h = [(h[0]+a)&M64, (h[1]+b)&M64, (h[2]+c)&M64, (h[3]+d)&M64,
+         (h[4]+e)&M64, (h[5]+f)&M64, (h[6]+g)&M64, (h[7]+hh)&M64];
+  }
+  const out = new Uint8Array(64);
+  for (let i = 0; i < 8; i++) { let v = h[i]; for (let j = 7; j >= 0; j--) { out[i*8+j] = Number(v & 0xffn); v >>= 8n; } }
   return out;
 }
 const tagCache = {};
@@ -292,19 +347,22 @@ function parseWords(text,expected){
 const decode=(s,width)=>parseWords(s,width).value;
 
 // Adapted from the Paper I v6.1 Bulletproofs prototype. New statement and transcript.
-function circuit(width){
+// One generator set per width, shared by research-1 and research-2.
+const bpGenCache={};
+function circuit(width,rev=2){
 const B=width, D=B/128, BP_N=4*B, BP_LOG=Math.log2(BP_N), BP_NQ=6*B+3*D;
-const BPTAG = B===256?'VXS/entropy-bp/research1':'VXS/entropy-bp/128/research1';
-let BPG = null;
+const GENTAG = B===256?'VXS/entropy-bp/research1':'VXS/entropy-bp/128/research1';
+const BPTAG = rev===1?GENTAG:B===256?'VXS/entropy-bp/research2':'VXS/entropy-bp/128/research2';
 async function bpGens(onProg) {
+  let BPG=bpGenCache[B];
   if (BPG) return BPG;
   const t0 = performance.now(), g = [], h = [];
   for (let i = 0; i < BP_N; i++) {
-    g.push(toJ(hashToCurve(BPTAG+'/g/' + i)));
-    h.push(toJ(hashToCurve(BPTAG+'/h/' + i)));
+    g.push(toJ(hashToCurve(GENTAG+'/g/' + i)));
+    h.push(toJ(hashToCurve(GENTAG+'/h/' + i)));
     if ((i & 63) === 63) { onProg && onProg('gens', (i + 1) / BP_N); await yieldUI(); }
   }
-  BPG = { g, h, u: toJ(hashToCurve(BPTAG+'/u')), ms: performance.now() - t0 };
+  BPG = bpGenCache[B] = { g, h, u: toJ(hashToCurve(GENTAG+'/u')), ms: performance.now() - t0 };
   return BPG;
 }
 function ip(a, b) { let s = 0n; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s % NN; }
@@ -416,7 +474,8 @@ async function bpVerify(pf, onProg) {
 
 return {bpVerify};
 }
-const engines={128:circuit(128),256:circuit(256)};
+const engines={128:circuit(128,2),256:circuit(256,2)},legacyEngines={128:circuit(128,1),256:circuit(256,1)};
+const engineFor=(width,rev)=>(rev===1?legacyEngines:engines)[width];
 
 function limbs(v,width=256){
   payload(v,width);
@@ -435,11 +494,43 @@ function commitWord(v,r){
   });
 }
 const target=C=>hashText((C.length===1?'VXS-entropy-target-128-1/':'VXS-entropy-target-1/')+C.join(''));
-const profiles={128:'vxs-entropy-bp-128-research-1',256:'vxs-entropy-bp-research-1'};
+// v7.7 share openings (profile research-2). Uses the v6bip39 primitives:
+// sha512, mulG, mulH, jAdd, jToAffine, compressed, bytesToHex, numOf, bcat, TE, NN.
+// Every limb's opening hashes the whole share and the public context.
+const OPENING_TAG=bcat(TE.encode('HatXOR/share-opening/1'),new Uint8Array([0]));
+function openingMessage(width,enrollment,route,role,index,share){
+  if(width!==128&&width!==256)throw Error('Unknown width.');
+  if(typeof enrollment!=='string'||!/^[0-9a-f]{64}$/.test(enrollment))throw Error('Expected a 64-digit enrollment ID.');
+  if(!Number.isInteger(route)||route<1||route>8)throw Error('Unknown route.');
+  if(role!=='A'&&role!=='B')throw Error('Unknown role.');
+  if(!Number.isInteger(index)||index<0||index>=width/128)throw Error('Unknown limb.');
+  if(typeof share!=='bigint'||share<0n||share>=1n<<BigInt(width))throw Error('Share out of range.');
+  const id=new Uint8Array(32),bytes=new Uint8Array(width/8);
+  for(let i=0;i<32;i++)id[i]=parseInt(enrollment.slice(2*i,2*i+2),16);
+  let v=share;for(let i=bytes.length-1;i>=0;i--){bytes[i]=Number(v&255n);v>>=8n}
+  return bcat(OPENING_TAG,new Uint8Array([width>>8,width&255]),id,new Uint8Array([route]),TE.encode(role),new Uint8Array([index]),bytes);
+}
+function shareOpenings(width,enrollment,route,role,share){
+  return Array.from({length:width/128},(_,i)=>{
+    const r=numOf(sha512(openingMessage(width,enrollment,route,role,i,share)))%NN;
+    if(r===0n)throw Error('Zero opening.');
+    return r;
+  });
+}
+function shareCommitments(width,enrollment,route,role,share){
+  const mask=(1n<<128n)-1n;
+  return shareOpenings(width,enrollment,route,role,share).map((r,i)=>{
+    const p=jToAffine(jAdd(mulG((share>>BigInt(128*i))&mask),mulH(r)));
+    if(!p)throw Error('Unable to encode this commitment.');
+    return bytesToHex(compressed(p));
+  });
+}
+const profiles={128:'vxs-entropy-bp-128-research-2',256:'vxs-entropy-bp-research-2'};
+const legacyProfiles={128:'vxs-entropy-bp-128-research-1',256:'vxs-entropy-bp-research-1'};
 const receipts={128:'vxs-opening-128-research-1',256:'vxs-opening-research-1'};
 const ctxOf=(n,width)=>'bip39-en-'+width+'/route/'+n;
-function pack(p,n,width){
-  return JSON.stringify({profile:profiles[width],route:n,C:p.C.map(pointHex),AI:pointHex(p.AI),AO:pointHex(p.AO),S:pointHex(p.S),
+function pack(p,n,width,rev=2){
+  return JSON.stringify({profile:(rev===1?legacyProfiles:profiles)[width],route:n,C:p.C.map(pointHex),AI:pointHex(p.AI),AO:pointHex(p.AO),S:pointHex(p.S),
     T:p.T.map(pointHex),taux:scalarHex(p.taux),mu:scalarHex(p.mu),that:scalarHex(p.that),
     L:p.L.map(pointHex),R:p.R.map(pointHex),a:scalarHex(p.a),b:scalarHex(p.b)});
 }
@@ -460,30 +551,38 @@ function readFileText(raw,kind){
   ensure(!/[^\x09\x0a\x0d\x20-\x7e]/.test(raw),'Use an ASCII demo file.');
   let d;
   try{d=JSON.parse(raw);}catch{throw Error('Cannot read the JSON file.');}
-  ensure(d&&(kind==='public'?Object.values(profiles).includes(d.profile):d.profile===kind),'Wrong file type or version.');
+  ensure(d&&(kind==='public'?[...Object.values(profiles),...Object.values(legacyProfiles)].includes(d.profile):d.profile===kind),'Wrong file type or version.');
   // Canonical compact files only. No duplicate fields, alternate escapes or hidden fields.
   ensure(JSON.stringify(d)===raw.trim(),'Use the unedited compact JSON export.');
   return d;
 }
 function unpack(raw){
   const d=readFileText(raw,'public');
-  const width=d.profile===profiles[128]?128:256,k=width/128,rounds=Math.log2(width*4);
+  const rev=Object.values(legacyProfiles).includes(d.profile)?1:2;
+  const width=d.profile===profiles[128]||d.profile===legacyProfiles[128]?128:256,k=width/128,rounds=Math.log2(width*4);
   ensure(Number.isInteger(d.route)&&d.route>=1&&d.route<=8,'Invalid route.');
   const list=(v,n)=>{ensure(Array.isArray(v)&&v.length===n,'Incomplete proof.');return v.map(point)};
   const p={ctx:ctxOf(d.route,width),C:list(d.C,3*k),AI:point(d.AI),AO:point(d.AO),S:point(d.S),T:list(d.T,5),
     taux:scalar(d.taux),mu:scalar(d.mu),that:scalar(d.that),L:list(d.L,rounds),R:list(d.R,rounds),a:scalar(d.a),b:scalar(d.b)};
-  ensure(pack(p,d.route,width)===raw.trim(),'Unexpected fields or file order.');
-  return {p,width,id:target(d.C.slice(2*k)),route:d.route,ref:hashText(raw.trim())};
+  ensure(pack(p,d.route,width,rev)===raw.trim(),'Unexpected fields or file order.');
+  return {p,width,rev,id:target(d.C.slice(2*k)),route:d.route,ref:hashText(raw.trim())};
 }
 async function verifyRecord(raw,progress,measure){
   const started=performance.now();
   const record=unpack(raw);
-  const result=await engines[record.width].bpVerify(record.p,progress);
+  const result=await engineFor(record.width,record.rev).bpVerify(record.p,progress);
   ensure(result.ok,'Proof rejected. The record did not verify.');
   measure?.(record.width,'verify',started,raw.trim().length);
   return record;
 }
 function checkHolder(rec,role,words,raw){
+  ensure(role==='A'||role==='B','Choose holder A or B.');
+  if(rec.rev===2){
+    const k=rec.width/128,offset=role==='A'?0:k;
+    const C=shareCommitments(rec.width,rec.id,rec.route,role,decode(words,rec.width));
+    return C.every((p,i)=>p===pointHex(rec.p.C[offset+i]));
+  }
+  ensure(typeof raw==='string'&&raw.trim(),'This older 7.6 proof also needs the holder’s private check file.');
   const k=rec.width/128,receipt=receipts[rec.width],d=readFileText(raw,receipt);
   ensure((role==='A'||role==='B')&&d.role===role&&d.ref===rec.ref,'This private file belongs to another record or holder.');
   ensure(Array.isArray(d.opening)&&d.opening.length===k&&JSON.stringify({profile:receipt,ref:d.ref,role,opening:d.opening})===raw.trim(),'Invalid private file.');
@@ -662,7 +761,7 @@ function discard(kind){
   }else proof='';
 }
 function invalidate(){
-  ++epoch;accepted=null;discard('private');$('gate').disabled=true;
+  ++epoch;accepted=null;discard('private');$('gate').disabled=true;$('legacy').hidden=true;
   $('verify').disabled=!proof;$('info').hidden=true;$('info').open=false;
   say('record');say('result');
 }
@@ -750,7 +849,7 @@ $('verify').onclick=async()=>{
     say('result',['Public proof valid',...lines].join('\n'),mismatch?'error':id&&route?'good':'warning');
     $('info').hidden=false;
     say('record','Enrollment ID\n'+rec.id+'\nRoute '+rec.route+'\nProof SHA-256\n'+rec.ref);
-    if(!mismatch){accepted=rec;$('gate').disabled=false}
+    if(!mismatch){accepted=rec;$('gate').disabled=false;$('legacy').hidden=rec.rev!==1}
   }catch(e){if(token===epoch)say('result',e.message,'error')}
   finally{if(token===epoch)$('verify').disabled=!proof}
 };
@@ -758,8 +857,9 @@ $('role').onchange=()=>{++epoch;discard('private')};
 $('words').oninput=()=>say('holderResult');
 $('check').onclick=()=>{
   try{
-    ensure(accepted&&opening,'Verify the record and load a private file first.');
-    ensure(checkHolder(accepted,$('role').value,$('words').value,opening),'Card mismatch.');
+    ensure(accepted,'Verify the record first.');
+    ensure(accepted.rev===2||opening,'This 7.6 proof also needs the holder’s private check file.');
+    ensure(checkHolder(accepted,$('role').value,$('words').value,accepted.rev===2?null:opening),'Card mismatch.');
     discard('private');say('holderResult','Holder '+$('role').value+' matched this record. Private inputs cleared.','good');
   }catch(e){say('holderResult',e.message,'error')}
 };

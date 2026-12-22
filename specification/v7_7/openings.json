@@ -1,0 +1,97 @@
+{
+  "format": "hatxor-share-openings-vectors-1",
+  "derivation": "r[i] = int(SHA512(\"HatXOR/share-opening/1\" || 0x00 || u16(width) || enrollment(32) || u8(route) || role || u8(i) || share)) mod n",
+  "vectors": [
+    {
+      "width": 128,
+      "enrollment": "94639d7013ff90f5e822eb4eccbb5ba547b6e90f526e93e5e15a769aaeb3b7c3",
+      "route": 1,
+      "role": "A",
+      "share": "000102030405060708090a0b0c0d0e0f",
+      "words": "abandon amount liar amount expire adjust cage candy arch gather drum buyer",
+      "messages": [
+        "486174584f522f73686172652d6f70656e696e672f3100008094639d7013ff90f5e822eb4eccbb5ba547b6e90f526e93e5e15a769aaeb3b7c3014100000102030405060708090a0b0c0d0e0f"
+      ],
+      "openings": [
+        "ac97bbe35ada0c173363f980c43a176cff6df9bd78ed02d475c08b0dfcf78a06"
+      ],
+      "commitments": [
+        "0342865e275ca10565d244625dce22e4c39a09ba2ac1cb3c0442fac273dd9e7835"
+      ]
+    },
+    {
+      "width": 128,
+      "enrollment": "94639d7013ff90f5e822eb4eccbb5ba547b6e90f526e93e5e15a769aaeb3b7c3",
+      "route": 1,
+      "role": "B",
+      "share": "ffffffffffffffffffffffffffffffff",
+      "words": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+      "messages": [
+        "486174584f522f73686172652d6f70656e696e672f3100008094639d7013ff90f5e822eb4eccbb5ba547b6e90f526e93e5e15a769aaeb3b7c3014200ffffffffffffffffffffffffffffffff"
+      ],
+      "openings": [
+        "b2bc7040a031eb0db7f12fcbfcadcd39dc1d77e5780bd0452a223aee4d6584d6"
+      ],
+      "commitments": [
+        "036aca10ab7a39ebee6ef51e2e3cc2cdf82e47e87b83c0533c2e7ac097d75e028b"
+      ]
+    },
+    {
+      "width": 128,
+      "enrollment": "94639d7013ff90f5e822eb4eccbb5ba547b6e90f526e93e5e15a769aaeb3b7c3",
+      "route": 8,
+      "role": "A",
+      "share": "00000000000000000000000000000000",
+      "words": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "messages": [
+        "486174584f522f73686172652d6f70656e696e672f3100008094639d7013ff90f5e822eb4eccbb5ba547b6e90f526e93e5e15a769aaeb3b7c308410000000000000000000000000000000000"
+      ],
+      "openings": [
+        "0af163d7f6192705dcc0c4f8756cab407db302815eca290c95a20996cc64b953"
+      ],
+      "commitments": [
+        "0287f1d03a0949a95876f4d1a4dbb48108793a169722000ba9307edb0d23399019"
+      ]
+    },
+    {
+      "width": 256,
+      "enrollment": "20e973c99cc04e6437df645c31c89646fb25df2a8dc0b23cb0d5858f4e2617e1",
+      "route": 2,
+      "role": "A",
+      "share": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "words": "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware",
+      "messages": [
+        "486174584f522f73686172652d6f70656e696e672f3100010020e973c99cc04e6437df645c31c89646fb25df2a8dc0b23cb0d5858f4e2617e1024100000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "486174584f522f73686172652d6f70656e696e672f3100010020e973c99cc04e6437df645c31c89646fb25df2a8dc0b23cb0d5858f4e2617e1024101000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      ],
+      "openings": [
+        "c612336436455f82f1737d5160a1ced8851d0afb4d268b270484a72e489f6ef1",
+        "7827f67bab34f8ee03b32eede5237e3cc124c6b8c81b67b322c1bd691236301d"
+      ],
+      "commitments": [
+        "026d66827d3b63ae9e3fb617a1781024fea885f68370b2662abaeaed9b6a89748c",
+        "021d663690489a9e7d64b6a968e0c129cc0bf4fa20033588c37fba4c4d45ada7a5"
+      ]
+    },
+    {
+      "width": 256,
+      "enrollment": "20e973c99cc04e6437df645c31c89646fb25df2a8dc0b23cb0d5858f4e2617e1",
+      "route": 2,
+      "role": "B",
+      "share": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "words": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote",
+      "messages": [
+        "486174584f522f73686172652d6f70656e696e672f3100010020e973c99cc04e6437df645c31c89646fb25df2a8dc0b23cb0d5858f4e2617e1024200ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "486174584f522f73686172652d6f70656e696e672f3100010020e973c99cc04e6437df645c31c89646fb25df2a8dc0b23cb0d5858f4e2617e1024201ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "openings": [
+        "7e7e51bb924f39028cc4bbe5b4bbc58aad74a06a5baa41469c0a6885aa802934",
+        "9a158894254c6eef77dedb3d9f881b6f038347f0261949948136d6c246d1d703"
+      ],
+      "commitments": [
+        "0301b8faffc3cfbd6d7a06194f0291cf5846b01096345f6cf6430e7050ede6ed62",
+        "03567f93402176257be5c8a7d3dffd6a79e630b0508b604922635991a143c6d31c"
+      ]
+    }
+  ]
+}

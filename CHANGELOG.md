@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.7.0 · 22 December 2026
+
+- Holders check a mnemonic card with the words alone. New proofs use profile research-2, which derives each share opening from the whole share, the enrollment ID, route and role. There is no private check file in cards, packages or QR transfer. See [specification/v7_7](specification/v7_7/README.md).
+- Proofs from 7.6.0 still verify in the app, in HatXOR Verify 7.7 and in the Python reader `app/v7_7/verify.py`. Their holder check still uses the old private check file.
+- The owner package lists the enrollment ID and route and states that it contains no mnemonic.
+- Derived openings give up perfect hiding: the public proof allows a test of a guess for a whole share, at the cost of its full entropy. Paper I 3.7 explains the trade-off, including partial leakage of both shares.
+- Paper I v3.7 adds a concrete Fiat–Shamir knowledge error for the exact profile, covers the mnemonic profile and relates both to the witness-sharing framework of Abe et al. The Classic lab's proof profiles are unchanged.
+
 ## 7.6.0 · 21 December 2026
 
 - Recover adds a witness view. It hides the words and lists only results the app already tracks: public proof, enrollment ID, route, each holder check, the recovery rehearsal and the address match. It says when the expected address was autofilled from the demo.
