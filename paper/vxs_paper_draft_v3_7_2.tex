@@ -1,8 +1,9 @@
-% Paper I, V3.7.1 research draft. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+% Paper I, V3.7.2 research draft. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage[T1]{fontenc}
 \PassOptionsToPackage{hyphens}{url}
@@ -39,7 +40,7 @@
 \author{Steven Hatzakis\thanks{Independent researcher.
 Anthropic Claude assisted with the original draft, code and calculations.
 OpenAI Codex assisted with the revision, interface and tests. Independent review is welcome.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\\\small\url{https://stevenhatzakis.com}\quad\url{https://github.com/hatgit/HatXOR}}
-\date{Paper I, research draft v3.7.1 \quad December 2026}
+\date{Paper I, research draft v3.7.2 \quad December 2026}
 
 \begin{document}
 \maketitle
@@ -497,7 +498,7 @@ repository-only comparison. It used 768
 gates padded to 1{,}024, ten folds and a running hash. Its 1{,}149-byte
 payload omitted the canonical range checks. Joint extraction and
 simulation remain unproved for that encoding. The exact profile has
-its own transcript and is the only compressed construction analysed below.
+its own transcript and is the only compressed scalar construction analysed below.
 
 \section{Security of the public arguments}\label{sec:security}
 
@@ -1022,7 +1023,8 @@ The exception is joint partial leakage. If $u_A$ and $u_B$ bits of the two
 shares remain unknown, completing both costs about $2^{u_A}+2^{u_B}$
 evaluations instead of $2^{u_A+u_B}$.
 
-\paragraph{Quantum scope.} The information-theoretic statements in
+\subsection{Quantum scope}\label{sec:quantum}
+The information-theoretic statements in
 Section~\ref{sec:entropy} concern the distribution of an isolated share and
 hold against any adversary, classical or quantum, at the stated statistical
 distance. They do not protect $P$ once $Q$ is known. An adversary able to
@@ -1032,11 +1034,15 @@ would reveal only a hash of it. The same adversary obtains $\log_G H$, which
 removes Pedersen binding. A dishonest dealer could then forge any of the
 three proofs and open $C_K$ or $C_X$ to another word, so a successful holder
 check would no longer identify the stored share. Pedersen commitments with
-uniform openings remain hiding against such an adversary, but the proof
+uniform openings, as in research-1, remain hiding against such an adversary.
+Under research-2 hiding rests on guessing a whole share, which Grover
+search would test in about $2^{64}$ evaluations for 12 words and $2^{128}$
+for 24. A public key derived from $E$ admits the same search, so this adds
+no attack on the wallet. In every profile the proof
 messages are simulated only in the classical random-oracle model of
-Section~\ref{sec:security}. Individual shares therefore have unconditional
-secrecy, while public verification and the secp256k1 key remain classically
-secure. The system makes no post-quantum security claim.
+Section~\ref{sec:security}. An isolated share therefore has unconditional
+secrecy. Public verification and the secp256k1 key are only classically
+secure, and research-2 hiding is limited by the search above. The system makes no post-quantum security claim.
 
 \section{Several independent splits of one key}\label{sec:multi}
 
@@ -1109,16 +1115,19 @@ $\mathsf{Ver}$ is public verification followed by that holder's check, and
 $\mathsf{Rec}$ is bitwise XOR. The shares keep the recovery format. We state
 the following correspondence as our own reading, with the arguments of
 Sections~\ref{sec:receipt} and~\ref{sec:security}. It has not been reviewed.
+Table~\ref{tab:ws} summarises it.
 
-\begin{center}\small
-\begin{tabular}{@{}p{.14\linewidth}p{.25\linewidth}p{.25\linewidth}p{.25\linewidth}@{}}\toprule
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.15\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}@{}}\toprule
 Property & \schemeS{} & Exact profile & Mnemonic profile \\ \midrule
 Correctness & Yes & Yes & Yes \\
 Privacy & Statistical, Section~\ref{sec:entropy} & Statistical, Section~\ref{sec:entropy} & Perfect for research-1; random-oracle model for research-2 \\
 Soundness & Residues only; needs the window of Section~\ref{sec:receipt} & For $\Rel_{\rm exact}$ against $Q$ & For $\Rel_{\rm mn}$ against the enrollment, not a wallet \\
 Unique recovery & No: residues admit two words & By the canonical range & By binding to the shared commitments to $E$ \\ \bottomrule
 \end{tabular}
-\end{center}
+\caption{Witness-sharing properties of each profile for one route, $(t,n)=(1,2)$, in the sense of Abe et al.~\cite[Definitions 16--19]{crss26}. Our reading; not reviewed.}
+\label{tab:ws}
+\end{table}
 
 Privacy is relative to the public statement. The exact profile publishes $Q$,
 so one share and the record reveal nothing beyond what $Q$ allows, up to the
@@ -1214,9 +1223,10 @@ Node measures the lab engine without browser rendering.}
 The exact profile costs 66 bytes more than the legacy encoding and
 about one percent of the \schemeS{} payload. Its extraction argument is
 more complex. Table~\ref{tab:timing} reports the corresponding costs.
+Table~\ref{tab:approaches} compares committed XOR with other ways to check a backup.
 
-\begin{center}\small
-\begin{tabular}{@{}p{.21\linewidth}p{.33\linewidth}p{.34\linewidth}@{}}\toprule
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.21\linewidth}>{\raggedright\arraybackslash}p{.33\linewidth}>{\raggedright\arraybackslash}p{.34\linewidth}@{}}\toprule
 Approach & Evidence available & What remains to check \\ \midrule
 Recombine & Direct comparison with $Q$ & Requires both shares together \\
 Public share points & Point addition $KG+XG=Q$ & Private share correspondence; both shares linked to $Q$ \\
@@ -1224,7 +1234,9 @@ Threshold sharing & Reconstruction by authorised sets & Depends on the verificat
 Encrypted backup & Proof about a ciphertext & Access to the recovery key \\
 Committed XOR & Relation to $Q$ and two commitments & Private openings, delivery and recovery \\ \bottomrule
 \end{tabular}
-\end{center}
+\caption{Evidence each approach to backup verification provides, and what it leaves to check.}
+\label{tab:approaches}
+\end{table}
 Generic proof systems such as Groth16~\cite{groth16}, STARKs~\cite{starks} and
 MPC-in-the-head~\cite{ikos07} offer other design choices. We have no comparable
 implementations or measurements for this statement.

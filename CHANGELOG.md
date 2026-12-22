@@ -1,5 +1,9 @@
 # Changelog
 
+## Paper I 3.7.2 · 22 December 2026
+
+- Layout and placement fixes; no claim, protocol or app changes. Quantum scope is now its own subsection (8.3) covering every profile, and adds that research-2 hiding against Grover search costs about 2^64 for 12 words, the same search that applies to a wallet's public key. Section 7 now says the exact profile is the only compressed *scalar* construction analysed. The witness-sharing and approach tables are numbered (Tables 1 and 3), captioned and set ragged-right. 3.7.1 is replaced by 3.7.2 in `paper/`.
+
 ## Paper I 3.7.1 · 22 December 2026
 
 - Editorial revision; the protocol and the app are unchanged. The oracle query count is now written h (Q is the public key) and the extraction-tree leaf count $L_{tree}$ (K is a share), so the bound reads below (h+1)·2^-242.6. A sentence notes that failure density is normalised by the full challenge space, as in Definition 11 of Abe et al. A 512-bit challenge reduction is described as reducing the sampler term, not removing it. The mnemonic discussion again explains why the additive check for scalar shares does not carry over to entropy shares, without a cost claim. The 7.7.0 app still links to 3.7, which stays in `paper/`.

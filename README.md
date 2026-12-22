@@ -62,7 +62,7 @@ This rebuilds v7 through 7.7.0 in a temporary folder, checks that both apps matc
 
 ## Paper
 
-Paper I, *Verifiable XOR key splitting* (research draft v3.7.1), is in [`paper/`](paper/vxs_paper_draft_v3_7_1.tex). Read the [PDF](paper/vxs_paper_draft_v3_7_1.pdf). The `.tex` file is self-contained and authoritative. To typeset it yourself, upload [`vxs_overleaf_v3_7_1.zip`](paper/vxs_overleaf_v3_7_1.zip) to Overleaf and compile with pdfLaTeX. Earlier drafts v3.7, v3.6.2 and v3.5.2, which the 7.7.0, 7.6.0 and 7.5.1 apps link to, stay in the same folder. The paper is a research draft and has not been peer reviewed. Independent review is welcome.
+Paper I, *Verifiable XOR key splitting* (research draft v3.7.2), is in [`paper/`](paper/vxs_paper_draft_v3_7_2.tex). Read the [PDF](paper/vxs_paper_draft_v3_7_2.pdf). The `.tex` file is self-contained and authoritative. To typeset it yourself, upload [`vxs_overleaf_v3_7_2.zip`](paper/vxs_overleaf_v3_7_2.zip) to Overleaf and compile with pdfLaTeX. Earlier drafts v3.7, v3.6.2 and v3.5.2, which the 7.7.0, 7.6.0 and 7.5.1 apps link to, stay in the same folder. The paper is a research draft and has not been peer reviewed. Independent review is welcome.
 
 ## Licence
 

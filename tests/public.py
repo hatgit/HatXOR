@@ -57,10 +57,10 @@ def review_example():
 
 
 def paper():
-    tex = (ROOT/'paper/vxs_paper_draft_v3_7_1.tex').read_bytes()
-    with ZipFile(ROOT/'paper/vxs_overleaf_v3_7_1.zip') as z:
+    tex = (ROOT/'paper/vxs_paper_draft_v3_7_2.tex').read_bytes()
+    with ZipFile(ROOT/'paper/vxs_overleaf_v3_7_2.zip') as z:
         if z.namelist() != ['main.tex'] or z.read('main.tex') != tex:
-            raise SystemExit('FAIL Overleaf ZIP does not match paper/vxs_paper_draft_v3_7_1.tex')
+            raise SystemExit('FAIL Overleaf ZIP does not match paper/vxs_paper_draft_v3_7_2.tex')
     print('PASS Overleaf ZIP matches the paper source', sha256(tex).hexdigest(), flush=True)
 
 
