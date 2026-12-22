@@ -51,11 +51,11 @@
       ]
     },
     {
-      "source": "/hatxor_v7_5_1.html",
+      "source": "/hatxor_v7_6.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'sha256-0mZw8VWttcpA6wwy3k/KjEfZLaLJsdZG3XeL+CUOiBE=' 'sha256-6Vl9BjwZ0Xm5CYk6DqXg7rG1KE3DZ62EU363Q5raGc4=' 'sha256-LMsZdt/eRpGubzvYbchS//rjzUaDr+fofoRp+a4lGt0=' 'sha256-1NhrTyJRGgoDkvpgh8joXa5sdBE+wkhy79t2o3ev+sU='; img-src data:; frame-src about:"
+          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'sha256-pFfzQxSBKzuV5od4ph5arjATHpyf+5LpOh+BfIK8mMk=' 'sha256-pXnIW0OtH68htj7+ZUO9IyPNPGUhiisXe4AOK5UOgw4=' 'sha256-LMsZdt/eRpGubzvYbchS//rjzUaDr+fofoRp+a4lGt0=' 'sha256-1NhrTyJRGgoDkvpgh8joXa5sdBE+wkhy79t2o3ev+sU='; img-src data:; frame-src about:"
         }
       ]
     },

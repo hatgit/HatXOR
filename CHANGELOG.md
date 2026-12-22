@@ -1,5 +1,12 @@
 # Changelog
 
+## 7.6.0 · 21 December 2026
+
+- Recover adds a witness view. It hides the words and lists only results the app already tracks: public proof, enrollment ID, route, each holder check, the recovery rehearsal and the address match. It says when the expected address was autofilled from the demo.
+- The Classic lab defaults to the Exact profile (`vxs-bp-exact-1`) and lists it first. The original Bulletproofs format is labelled legacy. One line notes that additive sharing is simpler for open raw-key formats, and the lab's additive demo now says what its public check discloses.
+- Paper I v3.6.2 replaces v3.5.2 as the current draft, with a compiled PDF. It states that the reason for XOR is the recombination format, scopes the mnemonic circuit and acknowledges a Cryptography Stack Exchange comment. Protocols and security arguments are unchanged.
+- Proof formats, downloads and the standalone verifier are unchanged. The build chain includes an unpublished intermediate, 7.5.2.
+
 ## 7.5.1 · 20 December 2026
 
 First public release.

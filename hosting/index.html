@@ -37,15 +37,15 @@ details:last-child{border:0}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#095e50"/><g stroke="#fff" stroke-width="2" fill="none"><circle cx="18" cy="18" r="11"/><path d="M7 18h22M18 7v22"/></g></svg>HatXOR</div><small>v7.5.1 · Research demo</small></header>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#095e50"/><g stroke="#fff" stroke-width="2" fill="none"><circle cx="18" cy="18" r="11"/><path d="M7 18h22M18 7v22"/></g></svg>HatXOR</div><small>v7.6.0 · Research demo</small></header>
 <main>
 <div class="hero">
 <h1>Explore XOR backups offline.</h1>
 <p>Split a sample mnemonic, check each share and rehearse recovery. Download one self-contained HTML file and check its SHA-256 before opening it.</p>
 <strong>Use disposable examples only. Never enter a real seed phrase or private key, even offline.</strong>
 <div class="actions">
-<a class="button primary" href="hatxor_v7_5_1.html" download="hatxor_v7_5_1.html">Download and verify</a>
-<a class="button" href="hatxor_v7_5_1.html">Try it online</a>
+<a class="button primary" href="hatxor_v7_6.html" download="hatxor_v7_6.html">Download and verify</a>
+<a class="button" href="hatxor_v7_6.html">Try it online</a>
 </div>
 <small>Workbench · {{SIZE}} KB · No installation. Verification is manual.</small>
 <p class="note">Checking a public entropy proof? <a href="hatxor_verify_v7_5.html">Open the standalone verifier online</a>, or download it below.</p>
@@ -53,11 +53,11 @@ details:last-child{border:0}
 <section aria-labelledby="check">
 <h2 id="check">Check the download</h2>
 <p>Run the command for your system in the download folder. Compare all 64 characters with the SHA-256 below and a release hash obtained through a separate trusted channel.</p>
-<small>hatxor_v7_5_1.html · SHA-256</small>
+<small>hatxor_v7_6.html · SHA-256</small>
 <code>{{APP}}</code>
-<details open><summary>macOS · Terminal</summary><code>shasum -a 256 hatxor_v7_5_1.html</code></details>
-<details><summary>Windows · PowerShell</summary><code>Get-FileHash .\hatxor_v7_5_1.html -Algorithm SHA256</code></details>
-<details><summary>Linux · Terminal</summary><code>sha256sum hatxor_v7_5_1.html</code></details>
+<details open><summary>macOS · Terminal</summary><code>shasum -a 256 hatxor_v7_6.html</code></details>
+<details><summary>Windows · PowerShell</summary><code>Get-FileHash .\hatxor_v7_6.html -Algorithm SHA256</code></details>
+<details><summary>Linux · Terminal</summary><code>sha256sum hatxor_v7_6.html</code></details>
 <p><strong>If the hashes differ, stop.</strong> If they match, disconnect from the network and open the downloaded HTML file in your browser.</p>
 <p class="note">A website can change both a file and its displayed hash. A match here alone cannot authenticate the publisher.</p>
 <details><summary>Only checking an entropy proof?</summary>
@@ -66,6 +66,6 @@ details:last-child{border:0}
 <code>{{VERIFY}}</code></details>
 </section>
 </main>
-<footer><span>Steven Hatzakis · HatXOR</span><a href="SHA256SUMS-7.5.1.txt" download>Download both checksums</a></footer>
+<footer><span>Steven Hatzakis · HatXOR</span><a href="SHA256SUMS-7.6.0.txt" download>Download both checksums</a></footer>
 </body>
 </html>

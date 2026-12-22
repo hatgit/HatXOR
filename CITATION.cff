@@ -4,6 +4,6 @@ title: "HatXOR"
 authors:
   - family-names: "Hatzakis"
     given-names: "Steven"
-version: "7.5.1"
+version: "7.6.0"
 type: software
 abstract: "An educational application and manuscript on XOR sharing, finite geometry and verification of committed shares for a secp256k1 public key."

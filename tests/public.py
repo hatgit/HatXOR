@@ -15,9 +15,9 @@ import tempfile
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-CHAIN = ('7', '7_1', '7_1_1', '7_1_2', '7_2', '7_2_1', '7_2_2', '7_3', '7_4', '7_5', '7_5_1')
-SHIPPED = ('hatxor_v7_5_1.html', 'hatxor_verify_v7_5.html')
-SUMS = 'SHA256SUMS-7.5.1.txt'
+CHAIN = ('7', '7_1', '7_1_1', '7_1_2', '7_2', '7_2_1', '7_2_2', '7_3', '7_4', '7_5', '7_5_1', '7_5_2', '7_6')
+SHIPPED = ('hatxor_v7_6.html', 'hatxor_verify_v7_5.html')
+SUMS = 'SHA256SUMS-7.6.0.txt'
 VECTORS = ('tests/vectors.py', 'tests/exact_vectors.py', 'tests/exact_profile.py',
            'tests/exact_range.py', 'tests/legacy_window.py')
 
@@ -57,10 +57,10 @@ def review_example():
 
 
 def paper():
-    tex = (ROOT/'paper/vxs_paper_draft_v3_5_2.tex').read_bytes()
-    with ZipFile(ROOT/'paper/vxs_overleaf_v3_5_2.zip') as z:
+    tex = (ROOT/'paper/vxs_paper_draft_v3_6_2.tex').read_bytes()
+    with ZipFile(ROOT/'paper/vxs_overleaf_v3_6_2.zip') as z:
         if z.namelist() != ['main.tex'] or z.read('main.tex') != tex:
-            raise SystemExit('FAIL Overleaf ZIP does not match paper/vxs_paper_draft_v3_5_2.tex')
+            raise SystemExit('FAIL Overleaf ZIP does not match paper/vxs_paper_draft_v3_6_2.tex')
     print('PASS Overleaf ZIP matches the paper source', sha256(tex).hexdigest(), flush=True)
 
 

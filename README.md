@@ -12,10 +12,10 @@ The app is a single self-contained HTML file. It runs offline, makes no network 
 
 ## Use it
 
-1. Download [`hatxor_v7_5_1.html`](hatxor_v7_5_1.html) and check its SHA-256 against [`SHA256SUMS-7.5.1.txt`](SHA256SUMS-7.5.1.txt):
-   - macOS: `shasum -a 256 hatxor_v7_5_1.html`
-   - Linux: `sha256sum hatxor_v7_5_1.html`
-   - Windows (PowerShell): `Get-FileHash .\hatxor_v7_5_1.html -Algorithm SHA256`
+1. Download [`hatxor_v7_6.html`](hatxor_v7_6.html) and check its SHA-256 against [`SHA256SUMS-7.6.0.txt`](SHA256SUMS-7.6.0.txt):
+   - macOS: `shasum -a 256 hatxor_v7_6.html`
+   - Linux: `sha256sum hatxor_v7_6.html`
+   - Windows (PowerShell): `Get-FileHash .\hatxor_v7_6.html -Algorithm SHA256`
 2. Open the file in a current browser. Start on **Home**.
 
 [`hatxor_verify_v7_5.html`](hatxor_verify_v7_5.html) is a smaller standalone verifier for public proofs and private check files. It is unchanged from 7.5.0.
@@ -56,13 +56,13 @@ Each release is built by patching the previous one, starting from the frozen `xo
 python3 -B tests/public.py
 ```
 
-This rebuilds v7 through 7.5.1 in a temporary folder, checks that both apps match `SHA256SUMS-7.5.1.txt` byte for byte, and runs the test vectors. It needs Python 3 only.
+This rebuilds v7 through 7.6.0 in a temporary folder, checks that both apps match `SHA256SUMS-7.6.0.txt` byte for byte, and runs the test vectors. It needs Python 3 only.
 
 `hosting/` contains the static site used for the online copy, with a strict Content-Security-Policy that blocks all network access.
 
 ## Paper
 
-Paper I, *Verifiable XOR key splitting* (research draft v3.5.2), is in [`paper/`](paper/vxs_paper_draft_v3_5_2.tex). The `.tex` file is self-contained and authoritative. To typeset it, upload [`vxs_overleaf_v3_5_2.zip`](paper/vxs_overleaf_v3_5_2.zip) to Overleaf and compile with pdfLaTeX. The paper is a research draft and has not been peer reviewed. Independent review is welcome.
+Paper I, *Verifiable XOR key splitting* (research draft v3.6.2), is in [`paper/`](paper/vxs_paper_draft_v3_6_2.tex). Read the [PDF](paper/vxs_paper_draft_v3_6_2.pdf). The `.tex` file is self-contained and authoritative. To typeset it yourself, upload [`vxs_overleaf_v3_6_2.zip`](paper/vxs_overleaf_v3_6_2.zip) to Overleaf and compile with pdfLaTeX. Earlier draft v3.5.2, which the 7.5.1 app links to, stays in the same folder. The paper is a research draft and has not been peer reviewed. Independent review is welcome.
 
 ## Licence
 

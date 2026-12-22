@@ -1,0 +1,1435 @@
+% Paper I, V3.6.2 research draft. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[T1]{fontenc}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+\Urlmuskip=0mu plus 1mu\relax
+\pdfstringdefDisableCommands{\def\schemeS{VXS-Sigma}\def\schemeB{VXS-BP}}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{1em}
+\hypersetup{pdftitle={Verifiable XOR Key Splitting},pdfauthor={Steven Hatzakis}}
+
+
+\newcommand{\scheme}{\textsf{VXS}}            % working name: Verifiable XOR Sharing
+\newcommand{\schemeS}{\scheme-$\Sigma$}
+\newcommand{\schemeB}{\scheme-BP}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\PG}{\mathrm{PG}}
+\newcommand{\xor}{\oplus}
+\newcommand{\Com}{\mathsf{Com}}
+\newcommand{\Hash}{\mathsf{H}}
+\newcommand{\Rel}{\mathcal{R}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Verifiable XOR Key Splitting\\[4pt]
+\large Public verification, private receipts and the geometry\\ of two-share recovery}
+\author{Steven Hatzakis\thanks{Independent researcher.
+Anthropic Claude assisted with the original draft, code and calculations.
+OpenAI Codex assisted with the revision, interface and tests. Independent review is welcome.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\\\small\url{https://stevenhatzakis.com}\quad\url{https://github.com/hatgit/HatXOR}}
+\date{Paper I, research draft v3.6.2 \quad December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How can two custodians check separate XOR backup shares against a known
+secp256k1 public key? A proof that the committed XOR agrees with the public
+point up to a blinding term can accept a key for which the dealer knows
+no spending scalar. We describe this unspendable-key pitfall and bind a
+proof of scalar knowledge to the same transcript.
+
+We specify two constructions. The sigma protocol binds shares modulo
+the group order. The compressed exact profile constrains both shares
+and their unreduced XOR to the canonical scalar interval. For the exact
+profile, two successful private checks against the same authenticated
+record identify the exact witness words under the stated security
+assumptions. The exact profile's circuit uses 1{,}542 active multiplication
+gates and its binary proof payload occupies 1{,}215 bytes. A digest
+of the ordered constraints enters the first challenge. We give extraction
+and simulation arguments for the sigma construction and the new
+compressed profile in the classical programmable random-oracle model.
+The compressed extraction argument is asymptotic.
+
+A counting argument connects XOR recovery pairs to binary projective
+lines. We distinguish perfect secrecy of isolated shares under independent
+uniform masking from the statistical guarantee when both shares must be
+valid scalars. A browser demonstration, a separate Python verifier and
+test vectors accompany both constructions.
+\end{abstract}
+
+\section{Introduction}
+Suppose a signing device has a known public key $Q$ and its operator stores a backup in two
+locations. One custodian wants to check a transcription without retrieving the other part.
+A checksum can detect copying errors. It does not by itself connect the two parts to $Q$.
+We distinguish three observations. A verifier checks the public statement.
+A holder checks a private opening. A recovery operator tests the actual pair
+against an independently supplied public key. The first two observations can
+be made while the shares remain apart. The third requires both shares in the
+recovery environment. To identify a particular issuance, the reviewer also
+needs a trusted reference for that record, since the same key and route label
+can appear on several records.\footnote{\textbf{Origins.} In 2019, the author
+independently enumerated XOR triples of four-bit integers by hand,
+observing that permutations of each triple preserve the XOR relation.
+This investigation subsequently led him to explore connections with
+triangular numbers and binary palindromes through the OEIS. Years later,
+an interactive visualization of XOR triples prompted a cryptographic
+interpretation: fixing one member of a triple defines a family of
+complementary pairs capable of reconstructing it. This observation
+motivated the present work on verifiable XOR key splitting.}
+
+\paragraph{Motivation.} If a backup format already specifies bitwise XOR, changing the
+operation changes how the backup is read. This paper concerns that case. Where a
+scalar format is open, committed additive shares $P=K+X\bmod n$ are simpler and
+disclose no more than committed XOR shares, so the reason to use XOR is the
+recombination format. XOR generally does not commute with the map $v\mapsto vG$.
+The question here is the cost of retaining binary recombination while checking
+consistency with $Q$.
+
+\paragraph{Scope.} The dealer knows the whole key. This work concerns backup of one
+private scalar, including one used for ECDSA. It does not change signature generation.
+Seed XOR~\cite{seedxor} combines mnemonic entropy. Connecting those bits to a particular derived
+key would also require the BIP-39 and BIP-32 derivations~\cite{bip39,bip32}, including the
+intended passphrase and path. A successful scalar check does not validate a wallet backup.
+
+\paragraph{The observation.} Represent each word by bits and use Pedersen commitments on secp256k1. Booleanity costs one multiplication gate per bit, and the
+XOR of two bits is $k + x - 2kx$, one more gate. The weighted sum is linear in the bit wires and their product wires.
+It can therefore be compared to the scalar represented by $Q$ using the
+same group, without evaluating a hash or non-native arithmetic in the circuit. The base circuit uses 768
+multiplication gates over $\Z_n$, the scalar field of the wallet's own curve. We give two instantiations, which trade size against
+simplicity.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item We specify the public relation, the two private checks and the role of a dealer's
+knowledge of the scalar behind $Q$ (Section~\ref{sec:statement}). We state
+separately the acceptance rule for a recovery rehearsal (Section~\ref{sec:receipt}).
+\item We specify a transparent bitwise construction, \schemeS{}, and
+implement a compressed exact-word profile (Section~\ref{sec:range}).
+We retain the earlier compressed format only as a benchmark.
+\item Section~\ref{sec:security} gives the two-transcript argument for
+\schemeS{} and an accepting-tree argument for the exact profile, with
+a separate simulator for each.
+\item We give a direct map from grid positions to triples and back. This connects a
+classical incidence structure to a visual explanation of multiple recovery pairs.
+\end{enumerate}
+
+\section{Related work and scope of originality}
+Shannon's secrecy criterion~\cite{shannon49} concerns the observer's
+distribution. Shamir's polynomial scheme~\cite{shamir79} also provides
+perfect secrecy below threshold under its uniform-coefficient model.
+SLIP-39~\cite{slip39} specifies a mnemonic format with a shared 15-bit
+identifier. That field helps group shares. It cannot authenticate an
+external Bitcoin public key. Seed XOR~\cite{seedxor} instead combines
+mnemonic entropy. Goucher's Hamming backups~\cite{goucher21} use XOR
+for a two-of-three recovery policy. The incidence geometry in
+Section~\ref{sec:geometry} gives a useful comparison. Proving correctness
+for every authorised pair in that policy would require a separate construction.
+
+Feldman and Pedersen~\cite{feldman87,pedersen91} give verifiable sharing
+techniques. Cramer, Damg{\aa}rd and Dziembowski~\cite{cdd00} study the
+complexity of information-theoretic verifiable sharing for general access
+structures. Camenisch and Shoup~\cite{cs03} address verifiable encryption
+of discrete logarithms, where a designated recipient can decrypt a ciphertext.
+Frostsnap~\cite{frostbackup} encodes an indexed FROST share using
+25 BIP-39 words. On restoration the holder can check an eight-bit
+checksum over the index, secret share and polynomial commitment.
+The constant coefficient commits to the group key. This local check
+needs the commitment data beyond that key alone. Our reviewer instead
+checks a public XOR statement against a supplied $Q$ without either share.
+Takahashi and Zaverucha~\cite{tz24} study verifiable encryption
+using MPC-in-the-head. The Unbound wallet library~\cite{unbound} describes
+public verification of encrypted backups against a signing key. Its
+recovery procedure requires a decryption key. Here the two custodians
+retain binary words and their own openings. Recovery takes a bitwise XOR.
+
+The proposed contribution is the particular key-level statement, its concrete profiles
+and the accompanying comparison. We use established commitments, bit proofs and
+Fiat--Shamir techniques. We do not claim historical priority.
+In particular the public check does not implement a full verifiable secret sharing
+protocol with authenticated channels, complaints and guaranteed delivery.
+
+\section{Background}\label{sec:background}
+
+\paragraph{Notation.} The curve secp256k1~\cite{sec2} is defined over the field of prime order $p=2^{256}-2^{32}-977$. Its group has prime order $n \approx 2^{256} - 2^{128.34}$ and
+generator $G$. For a 256-bit string $v$ we write $v_i$ for its $i$-th bit and identify $v$ with the
+integer $\sum_i 2^i v_i$. A private key is an integer in $[1, n)$, and $Q = PG$ is its public key.
+
+\paragraph{XOR sharing and valid shares.} A 2-of-2 XOR split of $P$ draws a mask $K$ and sets
+$X = P \xor K$. An additive split sets $X = P - K \bmod n$. Both generalise to $m$-of-$m$, and
+replicated sharing is one way to implement thresholds using XOR~\cite{isn87}. Requiring both shares to be valid keys
+changes the sampling law. The demonstration rejects draws outside the permitted
+set. We measure the resulting change by total variation distance
+$\Delta(\mu,\nu)=\tfrac12\sum_z|\mu(z)-\nu(z)|$ for discrete probability laws.
+
+\begin{lemma}\label{lem:secrecy}
+Let $\mathcal{V} = [1,n)$ and $m = 2^{256} - n + 1 \approx 2^{128.34}$. For $P \in \mathcal{V}$ let $K$
+be uniform on $\{k \in \mathcal{V} : k \xor P \in \mathcal{V}\}$ and $X = P \xor K$. Then for all
+$P, P' \in \mathcal{V}$ the distributions of $X$ given $P$ and given $P'$ are within statistical
+distance $2m/(n-1) < 2^{-126}$.
+\end{lemma}
+\begin{proof}
+$X$ is uniform on $T_P = \{x \in \mathcal{V} : x \xor P \in \mathcal{V}\}$, with
+$|\mathcal{V} \setminus T_P| \le m$. Each such distribution is within $m/(n-1)$ of uniform on
+$\mathcal{V}$. The triangle inequality gives the stated bound.
+\end{proof}
+
+\paragraph{Commitments.} A Pedersen commitment~\cite{pedersen91} to $v \in \Z_n$ is
+$\Com(v; r) = vG + rH$ with $r$ uniform and $H$ a generator whose discrete logarithm to base $G$ is
+unknown. It is perfectly hiding and computationally binding under discrete log. Threshold signing
+(FROST~\cite{frost}, two-party ECDSA~\cite{lindell17}) avoids rebuilding the key at all. These schemes have a distinct goal.
+
+\paragraph{Proof systems.} A sigma protocol is a three-move proof with special soundness and
+special honest-verifier zero knowledge. Schnorr's protocol~\cite{schnorr91} proves knowledge of a
+discrete log. Cramer, Damg{\aa}rd and Schoenmakers~\cite{cds94} prove disjunctions by simulating
+the branch one cannot open. Conjunctions run in parallel under one challenge. Bulletproofs~\cite{bulletproofs}
+prove satisfiability of an arithmetic circuit with $N$ multiplication gates in $2\lceil\log_2 N\rceil
++ O(1)$ group elements, without trusted setup, under discrete log. The Fiat--Shamir
+transform~\cite{fs86} makes both non-interactive in the random-oracle model~\cite{br93}, provided
+the full statement is hashed~\cite{bpw12}. For multi-round protocols such as Bulletproofs see Attema,
+Fehr and Klooß~\cite{afk22}.
+
+\section{What one share reveals}\label{sec:entropy}
+Let $P$ have any distribution on valid secrets, and take $K$ independently and uniformly
+from all $2^d$ words of width $d$. Set $X=P\xor K$. For every $p$ of positive probability
+and every $x$, the assignment $K=p\xor x$ is unique. Thus
+\[
+ \Pr[X=x\mid P=p]=2^{-d},\qquad
+ I(P;K)=I(P;X)=0,\qquad H(P\mid K,X)=0.
+\]
+This argument preserves even a nonuniform prior. It depends on how the mask is drawn. Lemma~\ref{lem:secrecy} bounds the
+change for the demonstration's restricted sampling rule.
+
+\paragraph{Observations matter.} The entropy calculation concerns one share alone.
+For a canonical scalar and a generator of order $n$, the map $P\mapsto Q=PG$ is
+injective. Consequently $H(P\mid Q)=0$ in the information-theoretic model. Protection
+of the scalar given $Q$ is computational. Privacy of a split for a fixed $Q$ is a
+different property again. The ideal Pedersen model samples the blinding scalar
+uniformly over the entire field. Claims about that model require care when an
+implementation samples only nonzero values.
+
+\subsection{Recovery pairs as projective lines}\label{sec:geometry}
+For $d\ge2$ the triples $\{a,b,a\xor b\}$ of distinct nonzero $d$-bit words are
+exactly the lines of the binary projective space $\PG(d-1,2)$
+(Proposition~\ref{prop:sts} in Appendix~\ref{app:geometry}). A fixed
+nonzero target $P$ lies on $2^{d-1}-1$ lines, and each line through $P$
+names one unordered recovery pair $\{K,X\}$. The appendix counts the
+triples with zero and repetition allowed, gives their OEIS references and
+the Fano plane for $d=3$. Appendix~\ref{app:map} maps the lines to a grid.
+
+\paragraph{What the geometry omits.} The lines describe which pairs recover $P$,
+not how likely each is to be observed. For the four-bit experiment, choose
+$P$ uniformly from the fifteen nonzero words. With an unrestricted mask,
+observing $X=5$ leaves all fifteen possibilities equally likely, including
+$P=5$ via $K=0$. If masks are sampled uniformly with $K,X\ne 0$, the seven
+lines through $5$ contain fourteen other points, each with posterior $1/14$,
+and $P=5$ has posterior zero. The entropy falls from $\log_2 15$ to
+$\log_2 14$ bits. The scalar-range rule in Lemma~\ref{lem:secrecy}
+excludes further words. The interactive example reproduces both four-bit
+distributions.
+
+\section{The public relation and dealer knowledge}\label{sec:statement}
+
+\begin{definition}
+For public $(Q, C_K, C_X)$, field elements $r_K,r_X$ and $q\in[1,n)$ let
+\[
+\begin{aligned}
+\Rel=\bigl\{&(Q,C_K,C_X;\ K,X,r_K,r_X,q) : K,X\in [0,2^{256}),\\
+&C_K=KG+r_KH,\quad C_X=XG+r_XH,\\
+&Q=qG,\quad K\xor X\equiv q\pmod n\bigr\}.
+\end{aligned}
+\]
+Recombination is defined as $P = (K \xor X) \bmod n$. For an honest dealer $K \xor X = P < n$.
+\end{definition}
+
+\paragraph{The unspendable-key example.} A natural formulation proves only that the committed XOR
+bits, summed with weights $2^i$, equal $\log_G Q$ ``up to $H$''. Concretely, the bit commitments
+$C^p_i$ sum to $S = \sum_i 2^i C^p_i$, and the prover shows $S - Q = R H$ for a known $R$. A dishonest
+dealer picks any $K, X$, commits honestly, and publishes $Q = (K \xor X) G + tH$ for some $t \ne 0$.
+Then $S - Q = (\sum_i 2^i r^p_i - t) H$, so the dealer knows $R$ and every check passes. Each holder's
+private opening also succeeds. This does not establish knowledge of the scalar behind $Q$. Our
+earlier formulation implicitly treated knowledge of $\log_G Q$
+as a premise. It must instead follow from the proof. This is a
+domain-specific instance of a familiar error with Pedersen-committed
+values, in which an equality that holds only up to a blinding term is
+read as a statement about a discrete logarithm. We do not claim a new
+class of attack.
+
+\paragraph{Dealer knowledge.} Add a Schnorr proof of knowledge of $q$ with $Q = qG$ to the same Fiat--Shamir
+transcript. Section~\ref{sec:security} shows how the shared challenge
+in \schemeS{} ties the two openings of $S$ together under commitment
+binding. Both complete verifiers reject the supplied unspendable-key
+fixtures. A separate comparison against an authenticated $Q$ is still
+necessary to establish which key the dealer was asked to back up.
+
+\subsection{What a holder can check}\label{sec:receipt}
+The public relation quantifies over \emph{witness words}. Write $\widetilde K$
+and $\widetilde X$ for the integers decoded from the two \emph{stored words}.
+This notation keeps the evidence about a proof separate from the evidence
+about a particular copy.
+
+\paragraph{Public acceptance.}
+Obtain the intended compressed point $\widehat Q$ and context $\widehat c$
+independently. Verify the complete proof for the specified profile and compare
+both values with the record. If a particular issuance matters, also compare
+the exact approved record or its authenticated digest. A verifier without
+these references can report internal acceptance, leaving the corresponding
+comparisons unconfirmed. A label alone cannot authenticate a record.
+
+\paragraph{Private acceptance.}
+Holder 1 keeps $(\widetilde K,\widetilde r_K)$ and holder 2 keeps
+$(\widetilde X,\widetilde r_X)$, together with the role, route and record
+reference. Each pair uses 32 bytes for the word and 32 bytes for the
+opening before metadata. The check for holder 1 is
+\[
+  C_K=\widetilde K G+\widetilde r_K H,
+\]
+and analogously for holder 2. Each check uses the corresponding commitment
+from the same verified record. Losing the opening prevents this check but
+leaves the XOR operation available. A word card alone omits the opening.
+
+\paragraph{What follows.}
+Under the applicable extraction and binding conditions in Section~\ref{sec:security}, agreement with
+an extracted opening supports equality of the share \emph{residues} in
+$\Z_n$. On the interval $[1,n)$ the map from integers to residues is
+injective. To infer equality of words by this argument, both the witness
+and the stored value must lie in that interval. The honest sampler imposes
+this restriction. \schemeS{} does not enforce it on the witness.
+A dishonest dealer can exploit this. Choose a stored word $k$ with
+$1\le k<2^{256}-n$, prove with the witness $K'=k+n$ and $X=K'\xor P$
+(drawing $k$ again in the rare case $X\ge n$), and give holder 1 the word $k$. The public proof verifies against the true $Q$,
+both residue checks pass and both stored words lie in $[1,n)$, yet
+$k\xor X\ne P$.
+
+\paragraph{An exact window for \schemeS{}.}
+Suppose each holder also requires $2^{256}-n\le\widetilde K<n$. A 256-bit
+witness congruent to $\widetilde K$ modulo $n$ must then equal
+$\widetilde K$, since $\widetilde K-n<0$ and $\widetilde K+n\ge 2^{256}$.
+Under the same extraction and binding conditions, two such checks against
+one authenticated record fix both witness words, and recombination modulo
+$n$ gives the scalar behind $Q$. An honest dealer redraws the rare share
+below the window, which changes the sampler by about $2^{-127.7}$ in total
+variation. For \schemeS{} this rests on Theorem~\ref{thm:sound}. For the
+legacy \schemeB{} this implication assumes joint extraction, which we do not establish. Without the window, two successful local
+checks are insufficient evidence that the retained words reproduce the
+exact witness words.
+
+\paragraph{Recovery rehearsal for the honest scalar format.}
+The following policy checks the result of using actual copies. It applies
+to the valid-scalar sampling rule of Lemma~\ref{lem:secrecy}.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item Select the two roles of one approved route and issuance. Decode each
+share as exactly 32 unsigned big-endian bytes, preserving leading zeros.
+Require each integer in $[1,n)$. For a receipt check, separately decode
+each opening as exactly 32 bytes with value in $[0,n)$. Reject out-of-range
+encodings before arithmetic.
+\item Form the unreduced integer $d_*=\widetilde K\xor\widetilde X$ over
+all 256 bits. Require $1\le d_*<n$ under this policy.
+\item Compare the compressed encoding of $d_*G$ with the independently
+authenticated $\widehat Q$. Record the result separately from the public
+and local checks. If either copy is unavailable, recovery remains untested.
+\end{enumerate}
+This is a stricter operational policy than $\Rel$. A failed range check
+prevents acceptance under this policy even if the public proof verifies.
+Two distinct pairs may recover the same scalar. Identifying the exact
+original copies requires additional evidence of provenance.
+
+\begin{proposition}[Scope of a successful rehearsal]\label{prop:rehearsal}
+If $\widehat Q=PG$ with $1\le P<n$, the rehearsal's range and point checks
+imply $d_*=P$ for the pair tested.
+\end{proposition}
+\begin{proof}
+The point comparison gives $(d_*-P)G=0$. The order of $G$ divides
+$d_*-P$, whose absolute value is less than $n$. Hence $d_*=P$.
+\end{proof}
+The implication uses the actual pair and the authenticated point. It
+requires no assumption about a proof transcript. It establishes neither
+past delivery nor continued availability, dealer erasure or ownership.
+
+\subsection{An exact-word profile for scalar receipts}\label{sec:range}
+The Python implementation uses the profile \texttt{vxs-bp-exact-1}.
+The exact profile has its own encoding. Define
+$\Rel_{\rm exact}$ by adding $1\le K,X<n$ and
+$1\le K\xor X<n$ to $\Rel$. In particular the last equality with $q$
+now holds over the integers. Range checks on the two inputs alone would
+still permit an out-of-range unreduced XOR.
+
+\paragraph{Integer constraint.}
+For a Boolean vector $(v_i)_{i=0}^{255}$ write $V=V_0+B V_1$ with
+$B=2^{128}$ and two unsigned 128-bit limbs. Write $n-1=L+B U$ in
+the same way. Allocate 256 Boolean slack bits representing $D_0+B D_1$,
+a Boolean carry $c$ and one field wire $t$. Impose
+\[
+ V_0+D_0=L+B c,\qquad V_1+D_1+c=U,\qquad
+ t\left(\sum_{i=0}^{255}v_i\right)=1 .
+\]
+Use the input bits already present in the circuit. For the output vector
+use the linear expressions $k_i+x_i-2a_{O,512+i}$, which are Boolean
+by the existing constraints.
+
+\begin{proposition}[Exactness of the range constraint]
+A satisfying extension exists exactly for $1\le V<n$.
+\end{proposition}
+\begin{proof}
+Each side of each limb equation is below $2B<n$, so equality in the
+scalar field is equality over the integers. Combining them gives
+$V+D_0+BD_1=n-1$. The bit sum lies in $[0,256]$, hence its inverse
+exists precisely when the word is nonzero. Conversely for a permitted
+word choose the limbs of $n-1-V$, the carry from the low-limb addition
+and the inverse of the bit sum. These satisfy every constraint.
+\end{proof}
+
+\paragraph{Cost and receipt rule.}
+Each vector adds 256 Boolean products, one carry check and one inverse
+product. Checking $K,X$ costs 516 additional gates. Checking all three
+costs 774, hence $768+774=1{,}542$ active gates padded to 2{,}048.
+Assuming extraction for this strengthened circuit and binding, a
+holder who also enforces $[1,n)$ on the stored word obtains equality
+with the witness word by injectivity. Two such checks against the same
+authenticated record therefore certify the exact XOR for those copies.
+They say nothing about future availability.
+
+\paragraph{Version separation.}
+The exact profile binds a digest of the generator convention, dimensions,
+commitment order, ordered sparse rows and constants before any challenge.
+The verifier reconstructs this digest locally. Appendix~\ref{app:encoding}
+specifies the encoding. Legacy records give no exact-word certificate
+unless holders apply the window above. The exact profile reuses the
+original generator labels, so $g_0,\ldots,g_{1023}$, $h_0,\ldots,h_{1023}$
+and $u$ coincide with those of legacy \schemeB{}. The separate transcript domain and the
+circuit digest keep the two statements apart. The Python prover and
+verifier share arithmetic and circuit code, so their agreement is not
+independent evidence. A second implementation is still required.
+
+\section{\schemeS{} and the conjunction of sigma protocols}\label{sec:sigma}
+
+\paragraph{Setup.} Derive $H$ by try-and-increment. For a single counter byte $i$ from 0 through 255 compute
+\[
+x_i = \mathrm{SHA256}(\texttt{"XORShareMap/H/secp256k1"} \,\|\, i) \bmod p ,
+\]
+and take the first $x_i$ that is the abscissa of a curve point, with even $y$. (A production
+version should use RFC~9380~\cite{rfc9380}.)
+
+\paragraph{Prove (dealer).} Apply the following steps to each bit $i \in [0, 256)$.
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item Commit $C^k_i = k_i G + r^k_i H$, $C^x_i = x_i G + r^x_i H$ and $C^p_i = p_i G + r^p_i H$ with
+  $p_i = k_i \xor x_i$.
+\item Let $C^s_i = C^k_i + C^x_i - C^p_i$, a commitment to $s_i = k_i + x_i - p_i$.
+\item Give four CDS OR-proofs~\cite{cds94}. The points $C^k_i$, $C^x_i$ and $C^p_i$ each open to $0$ or $1$, and
+  $C^s_i$ opens to $0$ or $2$. For bits, $s_i \in \{0,2\}$ holds iff $p_i = k_i \xor x_i$ (all eight
+  cases).
+\end{enumerate}
+Let $S = \sum_i 2^i C^p_i$ and $R = \sum_i 2^i r^p_i$. Add a Schnorr proof of $R$ for $S - Q = RH$
+and a Schnorr proof of $q$ for $Q = qG$. All $1{,}026$ sigma protocols share one challenge $e$,
+the tagged hash of a context string, $Q$, all bit commitments and all first messages. The proof
+in compact form contains $e$, the bit commitments, $(e_0, z_0, z_1)$ for each OR-proof
+($e_1 = e - e_0$), and the two final responses. The holders receive
+$(K, r_K = \sum 2^i r^k_i)$ and $(X, r_X = \sum 2^i r^x_i)$, with $C_K = \sum_i 2^i C^k_i$ and
+$C_X = \sum_i 2^i C^x_i$.
+
+\paragraph{Verify.} For $(C,v)$ in $(C_i^k,1),(C_i^x,1),(C_i^p,1),(C_i^s,2)$,
+set $D_0=C$ and $D_1=C-vG$. Recompute $A_b=z_bH-e_bD_b$ for $b=0,1$, then the final
+ones $A_f = z_f H - e(S - Q)$ and $A_q = z_q G - eQ$. Accept iff they hash back to $e$ and $C_K$,
+$C_X$ are the weighted sums of the bit commitments.
+
+\paragraph{Size.} The compact payload occupies
+$32 + 256\,(3 \cdot 33 + 12 \cdot 32) + 2 \cdot 32 = 123{,}744$ bytes.
+The count excludes the public statement, context and JSON framing.
+
+% =====================================================================
+\section{The exact arithmetic circuit}\label{sec:bp}
+We use the committed-input arithmetic protocol of B\"unz et al.%
+~\cite[Sections 5.1 and 5.2]{bulletproofs}. Write $V=(C_K,C_X,Q)$,
+$v=(K,X,q)$ and $\gamma=(r_K,r_X,0)$, so $V_j=v_jG+\gamma_j H$.
+For $N=2048$, enforce $a_L\circ a_R=a_O$ and
+$W_La_L+W_Ra_R+W_Oa_O=W_Vv+c$. The first 512 gates impose
+$(a_L,a_R,a_O)=(b,b-1,0)$ for each bit of $K$ then $X$.
+The next 256 copy the corresponding inputs and compute $k_ix_i$.
+Three weighted sums bind the two words and the bits $k_i+x_i-2k_ix_i$
+to $v$. Section~\ref{sec:range} adds three blocks of 258 gates.
+Appendix~\ref{app:encoding} fixes all 3{,}093 rows and the padding.
+The same transcript binds a Schnorr proof for $Q$.
+
+The payload contains $A_I,A_O,S$, five $T_j$, eleven pairs $(L_i,R_i)$,
+$A_q$ and six scalars $(\tau_x,\mu,\hat t,a,b,z_q)$.
+This costs $31\cdot33+6\cdot32=1{,}215$ bytes before the statement,
+digest, context and JSON framing.
+
+\paragraph{Legacy comparison.}
+The legacy \texttt{bulletproofs-v1} format of \schemeB{} serves as a
+repository-only comparison. It used 768
+gates padded to 1{,}024, ten folds and a running hash. Its 1{,}149-byte
+payload omitted the canonical range checks. Joint extraction and
+simulation remain unproved for that encoding. The exact profile has
+its own transcript and is the only compressed construction analysed below.
+
+\section{Security of the public arguments}\label{sec:security}
+
+\paragraph{Model.}
+Consider a prime-order group family with fixed public generators $G,H$ per
+instance, both nonidentity. Assume computational binding of Pedersen
+commitments for field messages under this setup. In particular, the dealer
+must have no trapdoor relating the generators. Require valid group encodings,
+$Q\ne 0$ (the identity), canonical field elements and unambiguous context
+bytes. The ideal sigma protocol admits all group elements in internal messages,
+uses independent uniform field coins and samples one uniform challenge in
+$\Z_n$. Its non-interactive form uses a domain-separated programmable
+random oracle. All claims below concern classical algorithms.
+
+\begin{theorem}[Completeness]
+For well-defined challenges and encodable messages, honest proofs
+in \schemeS{} and the exact profile satisfy their verification equations.
+\end{theorem}
+\begin{proof}
+In \schemeS{} the four disjunctions at each coordinate hold and
+$S=Q+RH$. For the exact profile, assign the slack, carry and inverse
+wires as in Section~\ref{sec:range}. The resulting wires satisfy the
+multiplication and linear constraints, with $(q,0)$ opening $Q$.
+The honest vector evaluations and folds of Section~\ref{sec:exactsecurity}
+preserve the inner product equation. The terminal Schnorr equations
+follow by substitution.
+\end{proof}
+
+\begin{theorem}[Two transcripts for \schemeS]\label{thm:sound}
+From two accepting interactive transcripts for the same statement and
+first message with distinct global challenges, one obtains in polynomial
+time either a witness for $\Rel$ or two distinct field-message openings
+of one Pedersen commitment.
+\end{theorem}
+\begin{proof}
+The first message includes the three bit commitments at each coordinate,
+all branch first messages and both final Schnorr first messages. In each
+OR-proof the two branch challenges sum to the global challenge. At least
+one branch challenge therefore changes in \emph{each} disjunction, even
+if the changing branch differs across coordinates. Schnorr special
+soundness on that branch yields an opening to one of its allowed values.
+The same two transcripts give both final witnesses $R,q$. No independent
+rewinding of the $1{,}026$ components is needed.
+
+At coordinate $i$ the three extracted bit openings induce the opening
+\[
+  (k_i+x_i-p_i,\ r_i^k+r_i^x-r_i^p)
+  \quad\text{of}\quad C_i^s=C_i^k+C_i^x-C_i^p .
+\]
+Compare it with the fourth extracted opening to $s_i\in\{0,2\}$. Unequal
+field messages give the claimed binding violation. Otherwise, since
+$k_i+x_i-p_i$ lies between $-1$ and $2$ and $n>3$, equality is ordinary
+integer equality. It forces $p_i=k_i\xor x_i$.
+
+Finally, the same $S$ has the openings
+\[
+ \left(\sum_i 2^i p_i,\ \sum_i 2^i r_i^p\right)
+ \quad\text{and}\quad (q,R),
+\]
+the latter because $S-Q=RH$ and $Q=qG$. If the messages disagree
+modulo $n$, these are again conflicting openings. Otherwise the input
+bit strings and their weighted blindings open the verified $C_K,C_X$,
+and $K\xor X\equiv q\pmod n$. The nonidentity test ensures $q\ne0$.
+This constructs the required tuple. Binding enters through an explicit
+alternative at each comparison.
+\end{proof}
+
+\begin{corollary}[Fiat--Shamir knowledge, ideal \schemeS]\label{cor:fork}
+Under the binding assumption, an efficient prover that succeeds with
+non-negligible probability in the classical random-oracle model admits
+knowledge extraction with non-negligible probability for its accepted
+statement.
+\end{corollary}
+\begin{proof}
+We use Bellare and Neven's general forking lemma~\cite[Lemma~1]{bn06},
+following the earlier approach of Pointcheval and Stern~\cite{ps00}.
+The verifier reconstructs the branch first messages from the compact
+responses. The hashed input fixes the context, $Q$, all bit commitments
+and all first messages. Although $C_K,C_X$ are omitted from the hash,
+the verifier recomputes them uniquely from those commitments. Thus
+forking on this input fixes the entire statement.
+
+For clarity, suppose the prover makes at most $h\ge1$ distinct queries.
+Acceptance without querying the final input costs at most $1/n$ in
+probability. Let $\epsilon$ count acceptance with that query. For query
+index $j$, condition on the prover tape and the oracle prefix just before
+answering the query. Let $p_j$ be the conditional probability of acceptance
+using that index, zero if unreached. Replay an accepting run at its selected
+index, independently resampling the reply and subsequent fresh answers.
+The probability of two successes at the same index is
+$\sum_j\mathbb E[p_j^2]\ge\epsilon^2/h$. Equal replies cost at most
+$\epsilon/n$. Theorem~\ref{thm:sound} applies to the remaining forks.
+An appreciable rate of conflicting openings contradicts binding.
+\end{proof}
+
+\begin{theorem}[Simulation for ideal \schemeS]\label{thm:zk}
+For fixed true public inputs the interactive protocol is perfect special
+honest-verifier zero knowledge. Its Fiat--Shamir form is zero knowledge
+in the classical programmable random-oracle model up to a negligible
+programming failure probability.
+\end{theorem}
+\begin{proof}
+The simulator must first reproduce the bit commitments \emph{given}
+the aggregate commitments. For $K$, sample the points with indices
+$1,\ldots,255$ independently uniformly in the group and set
+$C^k_0=C_K-\sum_{i=1}^{255}2^i C^k_i$. Repeat independently for $X$.
+This is exactly the honest distribution conditional on each aggregate,
+since its coefficient at index zero is one. Sample every $C_i^p$
+independently uniformly. The derived $C_i^s$ and $S$ are then fixed.
+
+For any prescribed challenge $e$, in each disjunction choose $e_0,z_0,z_1$
+independently uniformly, set $e_1=e-e_0$, and reconstruct both first
+messages by the verification equations. For the last two proofs choose
+independent uniform responses and do the same. In the real protocol the
+simulated branch challenge is uniform and each real response is a uniform
+nonce translated by a fixed field value. This gives the same joint law,
+including the shared challenge~\cite{cds94}.
+
+For a non-interactive proof choose $e$ uniformly and program the oracle
+at the resulting transcript input. The simulated $A_q=z_qG-eQ$ is
+uniform for each $e$, so with $h$ prior oracle entries the probability
+of hitting one is at most $h/n$ per simulation. Away from this event
+the programmed entry has the honest distribution. Compact encoding
+discards only reconstructible messages.
+\end{proof}
+
+\paragraph{Boundary of the model.}
+The browser sigma implementation draws nonzero scalar coins. For $u$ independent draws,
+conditioning on nonzero costs at most $u/n$ in statistical distance
+before any encoding failures. A uniform 256-bit hash reduced modulo $n$
+has distance at most $(2^{256}-n)/2^{256}$ from uniform per fresh
+challenge. The ideal proof does not certify a concrete hash function,
+endpoint randomness, rejection handling, timing or the JavaScript
+implementation. Auxiliary exports containing share public points are
+outside the simulation statement.
+
+\subsection{The exact compressed profile}\label{sec:exactsecurity}
+
+Theorems~4 and 5 of B\"unz et al.~\cite{bulletproofs} distinguish the
+interactive arithmetic protocol and computational soundness after
+compression. We need simultaneous knowledge of circuit inputs and
+the scalar for $Q$. We give a direct argument for the new transcript.
+It uses the complete prefix at every round. We make no transfer of
+this result to the earlier running-hash encoding. We distinguish the cost of obtaining a tree from the
+algebraic consequences of having one.
+
+\paragraph{Additional assumptions.}
+Use a family of prime-order groups, with $N$ a power of two and $m$
+linear constraints, both polynomial in the security parameter and
+much smaller than $n$. In the asymptotic statement scale the word
+width with the bit length of $n$, using two equal limbs after rounding
+the width up to an even number of bits. Each limb sum must fit below
+$n$. The fixed 256-bit profile instantiates these dimensions.
+Assume that no efficient algorithm outputs a
+nonzero coefficient vector representing the identity on the ordered
+public list $(G,H,\mathbf g,\mathbf h,u)$ with appreciable probability.
+This is a computational assumption, since the points belong to one
+cyclic group. In the proof, two different coefficient vectors for the
+same point give this exceptional outcome by subtraction. We use this
+comparison only when both vectors have been constructed. We assume
+a fixed authenticated circuit, injective transcript encodings and
+independent classical programmable random oracles with outputs in
+$\Z_n^*$. All prover coins, including blindings, are uniform over the
+whole field. We analyse one supported profile per domain and assume
+the manifest digest uniquely identifies it, apart from hash collisions. Internal points may include the identity in the ideal model.
+
+\paragraph{Verification equations.}
+Write $[a,g]=\sum_i a_i g_i$ for a group sum and $\langle a,b\rangle$
+for a field inner product. For $z$ weight linear row $j$ by $z^j$,
+starting at one. Denote the resulting left, right and output coefficient
+vectors by $l,r,o$, and the right-hand side by $c+d\cdot v$.
+Put $Y=(1,y,\ldots,y^{N-1})$, $D=Y^{-1}$ componentwise,
+$\mathbf h'=D\circ\mathbf h$, $V=(C_K,C_X,Q)$ and
+$\delta=\langle D\circ r,l\rangle$. With $J=\{1,3,4,5,6\}$
+the first check is
+\[
+ \hat t G+\tau_x H=x^2\big((c+\delta)G+[d,V]\big)
+                  +\sum_{j\in J}x^jT_j .
+\]
+Set
+\[
+\begin{aligned}
+ P(x)&=xA_I+x^2A_O+x^3S-\mu H\\
+     &\quad+[xD\circ r,\mathbf g]+[xl+o-Y,\mathbf h'] .
+\end{aligned}
+\]
+The inner-product check starts at $P(x)+w\hat t u$ with bases
+$(\mathbf g,\mathbf h',wu)$. The last check is $z_qG=A_q+eQ$.
+Appendix~\ref{app:encoding} specifies the order, including the final
+two inner-product scalars before $e$.
+
+\paragraph{Honest prover for the exact profile.}
+Draw mask vectors $s_L,s_R$ and independent field elements
+$\alpha,\beta,\rho,\nu$ and $\tau_j$ for $j\in J$. Send the first points
+\[
+\begin{aligned}
+ A_I&=[a_L,\mathbf g]+[a_R,\mathbf h]+\alpha H,&
+ A_O&=[a_O,\mathbf g]+\beta H,\\
+ S&=[s_L,\mathbf g]+[s_R,\mathbf h]+\rho H,& A_q&=\nu G.
+\end{aligned}
+\]
+After $y,z$ define
+\[
+\begin{aligned}
+ a(X)&=X(a_L+D\circ r)+X^2 a_O+X^3s_L,\\
+ b(X)&=o-Y+X(l+Y\circ a_R)+X^3Y\circ s_R .
+\end{aligned}
+\]
+For coefficient $t_j$ of $\langle a(X),b(X)\rangle$ send
+$T_j=t_jG+\tau_jH$ for $j\in J$. At $x$ send
+$\hat t=\langle a(x),b(x)\rangle$,
+$\mu=x\alpha+x^2\beta+x^3\rho$ and
+$\tau_x=x^2d\cdot\gamma+\sum_{j\in J}x^j\tau_j$.
+The coefficient $t_2=c+\delta+d\cdot v$ follows from the circuit.
+After $w$, fold the two evaluated vectors with current bases $g,h$
+initially $\mathbf g,\mathbf h'$. With subscripts denoting halves, send
+\[
+\begin{aligned}
+ L&=[a_0,g_1]+[b_1,h_0]+w\langle a_0,b_1\rangle u,\\
+ R&=[a_1,g_0]+[b_0,h_1]+w\langle a_1,b_0\rangle u .
+\end{aligned}
+\]
+On challenge $s$ replace $a,b$ by $sa_0+s^{-1}a_1$ and
+$s^{-1}b_0+sb_1$ respectively and use the dual basis folds in
+Lemma~\ref{lem:tree}. Send the final scalars before computing $e$
+and return $z_q=\nu+eq$.
+
+\begin{lemma}[Opening a folded inner product]\label{lem:tree}
+Given a complete accepting folding tree with four distinct challenge
+squares per node, one can obtain vectors opening the root, including
+the correct inner product, or a nontrivial generator relation.
+\end{lemma}
+\begin{proof}
+At a leaf the two scalar responses give the opening. At a parent with
+point $F$, round messages $L,R$ and challenge $s$, write $t=s^2$.
+The child opens $F+tL+t^{-1}R$ with vectors $a',b'$ on
+$s^{-1}g_0+s g_1$ and $s h_0+s^{-1}h_1$, where subscripts denote
+halves of the current bases. The inner-product base remains $wu$.
+These folded bases have disjoint supports with nonzero coefficients
+in their respective original vectors, so a nonzero relation on them
+lifts to a nonzero relation on the public list.
+
+Multiply each child equation by $t$. Three distinct values interpolate
+the coefficient vectors of $R+tF+t^2L$ in the parent bases.
+The fourth must agree, or the two computed representations of that
+evaluation give a relation. Call the resulting quadratic coefficient
+polynomials on the halves $G_0,G_1,H_0,H_1$. At all four values
+$G_1=tG_0$ and $H_0=tH_1$. These identities have degree at most
+three, hence hold identically. Thus $G_0=t a_0+a_1$ and
+$H_1=b_0+t b_1$ for some vectors. The sampled responses satisfy
+$a'=s a_0+s^{-1}a_1$ and $b'=s^{-1}b_0+s b_1$.
+Consequently $t\langle a',b'\rangle$ is quadratic with middle
+coefficient $\langle a_0,b_0\rangle+\langle a_1,b_1\rangle$.
+The middle coefficient in every basis gives exactly the claimed
+opening of $F$. Induction finishes the proof.
+\end{proof}
+
+\begin{theorem}[Joint extraction for the exact profile]\label{thm:exact}
+In the model above an efficient prover with non-negligible acceptance
+admits expected polynomial-time extraction of a witness to
+$\Rel_{\rm exact}$ on an accepting execution, except with negligible
+probability under the generator assumption.
+\end{theorem}
+\begin{proof}
+First consider a tree of accepting executions. In challenge order
+its branching factors are $N$ for $y$, $m+1$ for $z$, seven for $x$,
+two for $w$, four at each folding round, and two for $e$.
+Siblings share the complete preceding transcript and have distinct
+answers, with distinct squares at folding rounds. Two terminal
+responses give $q$ by Schnorr special soundness for the same $Q$.
+
+\emph{Removing compression.}
+At each $w$ use Lemma~\ref{lem:tree} to write
+\[
+ P(x)=[a,\mathbf g]+[b,\mathbf h']+
+                w(\langle a,b\rangle-\hat t)u.
+\]
+Comparing the two $w$ values fixes $a,b$ and forces
+$\langle a,b\rangle=\hat t$, unless we have obtained a generator
+relation. Below, every comparison of constructed representations
+has this same alternative.
+
+\emph{Recovering the wires.}
+At fixed $y,z$ move the two known vector terms in $P(x)$ to the
+other side and add $\mu H$. The resulting representation of
+$x A_I+x^2 A_O+x^3 S$ is known at each $x$. Three distinct nonzero
+values suffice to interpolate representations of all three points
+on $(\mathbf g,\mathbf h,H)$. Compare those representations at every
+remaining evaluation and across the $y,z$ branches. The three points
+precede $y$, so one set of coefficients works throughout the tree.
+Call the $\mathbf g,\mathbf h$ coefficients of $A_I$ respectively
+$A,B'$, those of $A_O$ respectively $C,E$, and those of $S$ respectively
+$U,W$. Then each sampled pair equals
+\[
+\begin{aligned}
+ a(x)&=x(A+D\circ r)+x^2 C+x^3U,\\
+ b(x)&=o-Y+x(l+Y\circ B')+x^2Y\circ E+x^3Y\circ W .
+\end{aligned}
+\]
+An arbitrary $E$ is allowed. It drops out of the degree-two coefficient
+because $a(0)=0$.
+
+\emph{Recovering committed inputs.}
+Interpolate the polynomial check at seven $x$ values, using the
+degree-six polynomial $\langle a(x),b(x)\rangle$ and the degree-at-most-six
+interpolant of the seven $\tau_x$ values. The coefficient of $x^2$
+gives, for a computed scalar $\eta$,
+\[
+\begin{aligned}
+ \relax[d,V]&=f(y,z)G+\eta H,\\
+ f(y,z)&=\langle Y,A\circ B'-C\rangle+\langle l,A\rangle\\
+       &\quad+\langle r,B'\rangle+\langle o,C\rangle-c .
+\end{aligned}
+\]
+Here the $\delta$ terms cancel. For each $y$ interpolate this group
+identity at $m+1$ values of $z$, using the degree-at-most-$m$ interpolant for $\eta$.
+The constant coefficient on the left is the identity. Its computed
+opening forces $\langle Y,A\circ B'-C\rangle=0$. At $N$ distinct
+$y$ values this polynomial of degree at most $N-1$ vanishes, giving
+all products $A\circ B'=C$. The three value rows each have exactly
+one unit commitment weight, in separate rows. Their coefficients
+therefore open each $V_j$. All other rows have zero commitment
+weights, so their field residuals vanish by the same comparison with
+the identity. Comparing the opening of $Q$ with $(q,0)$ fixes its
+message. Booleanity, copies and Section~\ref{sec:range} give the
+two canonical words and their exact XOR.
+
+\emph{Tree sampling for the computational claim.}
+For precision, include verification queries in a classical execution
+and lazily sample the oracle. Before answering a query encoding a
+round prefix, first fill any unseen ancestor entries in order. The
+encoding carries all earlier answers. Inconsistent prefixes still get
+independent replies. This changes no oracle distribution and increases
+the query bound by at most the depth factor. Let $h$ bound the resulting
+distinct queries and $\epsilon$ be acceptance probability. For a
+successful run mark the first query of each round on its verified path.
+These marks occur in order by construction.
+
+Start with an execution sampled until acceptance. To extend a marked
+prefix, keep its random tape and oracle history immediately before the
+marked answer. Sample independent suffixes until acceptance using that
+same query as the mark for this round. This fixes all earlier marks
+on the path. For a possible pre-answer history $p$ at index $j$ let
+$\rho(p,j)$ be the conditional probability of this event. The history
+in a successful run is weighted by $\rho(p,j)/\epsilon$ relative to
+its unconditional probability of being reached. Thus the expected
+number of trials for one child, averaged over such histories and summed
+over indices, is at most $h/\epsilon$. Each resampled child marginally
+has the original successful-run distribution by conditional sampling.
+For example, one may retain the starting successful run as the first
+child at each split and sample the other children in this way.
+This argument iterates without multiplying the inverse success
+probabilities at each depth.
+
+Generate the full tree before discarding collisions. For any pair
+of siblings, conditioning on a first accepted child, the probability
+of matching its answer or square in a second accepted child is at
+most $2/((n-1)\rho(p,j))$. Averaging as above gives at most
+$2h/((n-1)\epsilon)$ per pair. A union bound over polynomially many
+pairs suffices. The tree has $28N^3(m+1)$ leaves since
+$4^{\log_2 N}=N^2$. Its cost is polynomial for this family but far
+too large to serve as a concrete security estimate. The argument
+extracts from an accepting execution in the ideal model. It provides
+no practical security level for a fixed hash or implementation.
+\end{proof}
+
+\paragraph{Scope of the bound.}
+Attema, Fehr and Kloo\ss{}~\cite[Theorem 2]{afk22} give a knowledge-error
+bound for the Fiat--Shamir transform of special-sound interactive proofs.
+Here the tree argument can also return a generator relation. Excluding that
+outcome uses a computational assumption. We leave a concrete reduction
+for the intended witness relation and the implemented challenge sampler
+to further work.
+
+\begin{theorem}[Simulation for the exact profile]\label{thm:exactzk}
+In the same ideal model, the exact profile is zero knowledge for true
+statements up to negligible random-oracle programming failure.
+\end{theorem}
+\begin{proof}
+Choose the entire challenge sequence uniformly in advance. Choose
+$z_q$ uniformly and set $A_q=z_qG-eQ$. Choose $A_I,A_O$ uniformly
+in the group, $a,b$ uniformly in the two vector spaces, and $\mu,\tau_x$
+uniformly in the field, all independently. Put $\hat t=\langle a,b\rangle$.
+Solve the defining equation for $P(x)=[a,\mathbf g]+[b,\mathbf h']$
+for $S$ using $x^{-3}$. Choose the other four $T_j$ uniformly and solve
+the polynomial check for $T_6$ using $x^{-6}$. Run the honest folding
+algorithm on $a,b$ using the chosen challenges.
+
+For fixed challenges, the real blindings make $A_I,A_O$ uniform.
+The two fresh mask vectors enter $a,b$ with invertible coefficients
+$x^3$ and $x^3Y$. The blinding of $S$ makes $\mu$ uniform even given
+the two earlier points and both vectors. Given these data the equation
+determines $S$ uniquely. The independent polynomial blindings give
+the same distribution for the four free $T_j$ and $\tau_x$, with the
+remaining point determined. The Schnorr simulation is exact for
+the fixed challenge. This proves equality of the fixed-challenge laws.
+
+Program the distinct round domains at the simulated prefixes in order.
+Every prefix contains the same fresh uniform $A_q$. With at most $h$
+previous queries and $d$ round domains, a union bound of $dh/n$ suffices
+for a prior hit. Otherwise the joint transcript has the honest law.
+The concrete format rejects unencodable points and zero challenges.
+The theorem concerns the ideal protocol and excludes private receipts,
+implementation leakage and auxiliary exports.
+\end{proof}
+
+
+
+\paragraph{Quantum scope.} The information-theoretic statements in
+Section~\ref{sec:entropy} concern the distribution of an isolated share and
+hold against any adversary, classical or quantum, at the stated statistical
+distance. They do not protect $P$ once $Q$ is known. An adversary able to
+compute discrete logarithms~\cite{shor97} recovers $P$ from $Q$ directly,
+and every proof record publishes $Q$ in full, even where the wallet itself
+would reveal only a hash of it. The same adversary obtains $\log_G H$, which
+removes Pedersen binding. A dishonest dealer could then forge any of the
+three proofs and open $C_K$ or $C_X$ to another word, so a successful holder
+check would no longer identify the stored share. Pedersen commitments with
+uniform openings remain hiding against such an adversary, but the proof
+messages are simulated only in the classical random-oracle model of
+Section~\ref{sec:security}. Individual shares therefore have unconditional
+secrecy, while public verification and the secp256k1 key remain classically
+secure. The system makes no post-quantum security claim.
+
+\section{Several independent splits of one key}\label{sec:multi}
+
+The dealer can draw $K_1, \dots, K_s$ independently and hand out the pairs $(K_j, X_j = P \xor K_j)$
+to different custodians. Independent sampling allows a repeat.
+Microsoft's policy-based recovery design~\cite{msrecovery} also permits
+different authorised combinations of recovery agents and encrypts the
+individual shares for those agents.
+
+\paragraph{The pencil through $P$.} In the nondegenerate binary model, the
+$2^{d-1}-1$ lines through $P$ meet at $P$. Deleting that point partitions the
+other nonzero words into pairs. Distinct unordered pairs are disjoint and a cross
+pair from different lines does not recover $P$ by exact XOR. Excluding additional
+invalid scalars can remove lines. Conditioning the sampler on distinctness would
+require a separate independence analysis.
+
+\begin{theorem}[Secrecy across splits]\label{thm:multi}
+Fix $t\le s$ distinct route indices and one role at each index before
+observing any values. Write $Y$ for the indexed tuple of selected shares,
+retaining repeated values. With independent uniform 256-bit masks independent
+of $P$, the tuple is uniform and independent of $P$. With routes sampled
+independently conditional on $P$ by the rule of Lemma~\ref{lem:secrecy},
+\[
+ \Delta\bigl(\mathcal L(P,Y),\mathcal L(P)\otimes\mathcal L(Y)\bigr)
+ \le \frac{2tm}{n-1}.
+\]
+Here $\mathcal L$ denotes distribution and $\otimes$ the product of marginals.
+\end{theorem}
+\begin{proof}
+For fixed $P=p$, each unrestricted selected share is a uniform mask or
+its translation by $p$. The conditional product law is independent of $p$.
+In the restricted model XOR by $p$ permutes the permitted set, so
+Lemma~\ref{lem:secrecy} applies to either role. Compare the conditional
+laws of $Y$ at $p$ and $p'$ by replacing one factor at a time. The triangle
+inequality bounds their distance by $2tm/(n-1)$. Average over an independent
+draw of $p'$ from the prior and use convexity to compare the conditional
+law at $p$ with the marginal law of $Y$. Averaging over $p$ gives the
+displayed joint bound.
+\end{proof}
+
+This result concerns a fixed selection of shares alone. A filter that depends
+on previous draws changes the sampling law. For example, the Classic lab
+rejects previously used words when adding routes. The product-law bound above
+does not cover that policy.
+
+\paragraph{Access structure.} Treat each role on each route as a separate slot. The authorised sets are the supersets of some $\{K_j, X_j\}$, realised
+by one independent sharing per clause~\cite{isn87,bl88}. As a graph access structure on the $2s$ shares
+it is a perfect matching~\cite{bd91,stinson94}, which is ideal for the underlying binary sharing. Retaining openings for verification doubles the private storage per holder. Shamir $2$-of-$2s$ authorises all $\binom{2s}{2}$ pairs. This policy authorises the $s$ designated pairs.
+
+\paragraph{Verifying every route.} The dealer publishes $(C_{K_j}, C_{X_j}, \pi_j)$ for each route
+against the same $Q$. The verifier must compare the transcript context with an expected route label.
+For $s$ separate records the proof payload alone totals
+$123{,}744s$ bytes for \schemeS{} or $1{,}215s$ bytes for the exact profile.
+
+\paragraph{Trade-offs.} Each added route provides another complete path to $P$.
+Its effect on availability and exposure depends on how custodians and storage
+locations overlap. Retiring a route in an inventory leaves any retained copies
+capable of recovery. Adding a route requires no on-chain action and gives
+no proactive refresh guarantee~\cite{hjkj95}.
+
+% =====================================================================
+\section{Implementation and evaluation}\label{sec:eval}
+
+The HatXOR Classic lab implements \schemeS{} and the exact profile.
+It uses JavaScript BigInt and Web Crypto. A scalar draw samples 32 bytes
+and rejects values outside $[1,n)$. Valid draws may have leading zero
+bytes. Imposing a high bit would change the sampling law. Fixed test
+examples and reduced-width map coordinates serve a separate teaching
+purpose. All roles run in one browser session. The Python
+checker verifies both constructions. The repository also retains
+legacy \schemeB{} code to reproduce historical results. The Python companion and the
+browser both implement the exact profile and its receipts. The Python
+prover and verifier share arithmetic and circuit code. The browser port
+was written from the Python reference by the same contributors. It
+rebuilds the same manifest bytes, and each implementation accepts the
+other's proofs and receipts. Independent implementation remains future work.
+
+\paragraph{Exact profile checks.}
+Tests cover a fresh proof and both private receipts, including a word
+with leading zero bytes. Changed roles, openings, references and
+noncanonical words fail verification. For example, $K=1$ and $X=n-1$
+are both canonical but $K\xor X=n$. Tests evaluate all product and
+linear rows, then alter slack, carry and nonzero-test wires. A separate
+test changes both the locally expected digest and the matching record
+field while retaining the original proof. Verification still fails.
+These are functional checks on a finite set of examples.
+
+\paragraph{Historical compatibility checks.}
+Python and JavaScript accepted two and rejected ten original fixtures.
+For \schemeS{} and legacy \schemeB{} respectively, the binary payloads
+are 123{,}744 and 1{,}149 bytes, with JSON files of 323{,}048 and
+3{,}528 bytes. Three Python checks per file averaged 5.699\,s and
+0.842\,s including generator derivation where applicable. See
+\path{benchmarks/python-v2.csv} for the individual times and digests.
+
+\paragraph{Retained v3.4 measurements.} Table~\ref{tab:timing} reports twenty
+runs per operation on an Apple M3 Ultra (Darwin arm64), using Python 3.14.5
+and Node 25.7.0. Python verified the three retained public fixtures and
+proved fresh splits with the exact profile. Node ran the HatXOR 7.2.1
+Classic lab code with interface stand-ins. It proved a fresh split and
+checked the resulting proof on each run. Python and Node ran concurrently
+for part of the experiment. These are elapsed times under shared load.
+The prover timers exclude sampling. Node receives a precomputed public
+point. Python constructs it inside its proving routine.
+
+Each engine prepared its generators before the timed operations. The
+two profiles started from separate empty generator caches, including
+the overlapping points in both measurements. One setup for legacy \schemeB{}
+(2{,}049 points) took 0.466\,s in Python and 0.453\,s in Node.
+For the exact profile (4{,}097 points), the corresponding times were
+0.947\,s and 0.913\,s. The manifest digest was prepared separately.
+The files \texttt{benchmarks/python-v3\_4.csv} and
+\texttt{benchmarks/node-v3\_4.csv} record each run.
+The script \texttt{benchmarks/summary\_v3\_4.py} recomputes the statistics.
+This revision reuses the recorded samples without new timing runs.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}lllll@{}}\toprule
+& \multicolumn{2}{c}{Python reference} & \multicolumn{2}{c}{HatXOR 7.2.1 code in Node} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Profile & Prove & Verify & Prove & Verify \\ \midrule
+\schemeS & --- & 5.87 (0.16) & 1.24 (0.01) & 1.69 (0.01) \\
+Legacy \schemeB & --- & 0.40 (0.01) & 2.48 (0.01) & 0.19 (0.00) \\
+Exact profile & 9.34 (0.22) & 0.73 (0.00) & 4.25 (0.12) & 0.34 (0.01) \\
+\bottomrule
+\end{tabular}
+\caption{Median (sample standard deviation) in seconds over twenty runs
+per operation, excluding setup. Deviations below 0.005\,s round to 0.00.
+A dash marks an unavailable Python prover.
+Node measures the lab engine without browser rendering.}
+\label{tab:timing}
+\end{table}
+
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Which proof?}
+The exact profile costs 66 bytes more than the legacy encoding and
+about one percent of the \schemeS{} payload. Its extraction argument is
+more complex. Table~\ref{tab:timing} reports the corresponding costs.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.21\linewidth}p{.33\linewidth}p{.34\linewidth}@{}}\toprule
+Approach & Evidence available & What remains to check \\ \midrule
+Recombine & Direct comparison with $Q$ & Requires both shares together \\
+Public share points & Point addition $KG+XG=Q$ & Private share correspondence; both shares linked to $Q$ \\
+Threshold sharing & Reconstruction by authorised sets & Depends on the verification protocol \\
+Encrypted backup & Proof about a ciphertext & Access to the recovery key \\
+Committed XOR & Relation to $Q$ and two commitments & Private openings, delivery and recovery \\ \bottomrule
+\end{tabular}
+\end{center}
+Generic proof systems such as Groth16~\cite{groth16}, STARKs~\cite{starks} and
+MPC-in-the-head~\cite{ikos07} offer other design choices. We have no comparable
+implementations or measurements for this statement.
+
+\paragraph{Applications.} A laboratory key ceremony could separate the public
+consistency check from two local receipt checks, provided the receipts use
+the exact profile or the window of Section~\ref{sec:receipt}. An archival service could retain
+a public proof while the two participants retain their openings separately. A
+recovery rehearsal could test whether the correct records remain readable. Each
+example still requires authentication of the public record, secure distribution,
+storage and an operational recovery policy. ECDSA use begins once a scalar is
+available. Distributed signing requires a separate protocol~\cite{lindell17}.
+
+\paragraph{Mnemonic entropy.}
+Seed XOR~\cite{seedxor} already fixes XOR as the recombination rule for BIP-39
+entropy. The HatXOR mnemonic lab uses a separate
+circuit that relates commitments to two entropy shares and to the enrolled entropy.
+It commits to 128-bit limbs, which lie below $n$, so distinct limbs have distinct
+residues. That statement contains no public key and links the shares to an
+enrollment, not to a wallet. The security arguments of Section~\ref{sec:security}
+do not cover it, and we leave its analysis to separate work.
+
+\paragraph{What the mnemonic demonstration reveals.}
+A pair of correctly checksummed BIP-39 cards from different routes
+can reconstruct a valid mnemonic for a different wallet. The checksum
+tests one encoding. A public proof in the separate mnemonic experiment
+concerns committed entropy and a private file links one card to one
+record. The holder needs that file to repeat the check. The two word
+cards still suffice for XOR recovery if the files are lost. Retaining
+records, route labels or private files can reveal that apparently ordinary
+mnemonics are shares. Showing a proof once and discarding it limits later
+verification, and cannot guarantee deletion of other copies.
+
+A dealer could choose internally consistent entropy unrelated to the
+intended wallet. The lab therefore performs a local comparison with an
+independent address under explicit derivation settings. Neither a dealer's
+enrollment identifier nor a second derivation from the same untrusted
+source establishes that external link. An independently trusted enrollment
+attestation would change the trust model. A public proof of wallet
+derivation would require a different relation.
+
+\paragraph{Limitations.}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Entropy-level Seed XOR is not covered.} Relating XOR shares of BIP-39 entropy to an
+  address needs PBKDF2-HMAC-SHA512 and BIP-32 inside the statement. A scalar proof omits these steps.
+  Osuntokun~\cite{bip32proof} studies a distinct BIP-32 seed-knowledge relation for BIP-86 recovery.
+
+\item \emph{Soundness is not post-quantum} (Section~\ref{sec:security}).
+\item \emph{Trust in the dealer.} The dealer sees $P$. The public relation
+  imposes no distributional test on $K$.
+\item \emph{Residue receipts.} In \schemeS{} a dishonest dealer can
+  pass every public and residue check with a pair that does not recover $P$
+  (Section~\ref{sec:receipt}). Holders need the exact window, the exact
+  profile or a rehearsal.
+\item \emph{Holder state.} Each holder needs the corresponding opening for local verification (Section~\ref{sec:statement}).
+\item \emph{Implementation.} The Python and JavaScript implementations use variable-time arithmetic.
+  $H$ and the generators should use RFC~9380.
+\item \emph{Copy errors.} One flipped bit in a stored copy of $X$ flips the same
+  bit of the unreduced XOR. The proof still verifies, because it describes the
+  dealer's witness. The holder's opening check detects the change, and a
+  rehearsal shows its effect on recovery (Section~\ref{sec:receipt}).
+\end{itemize}
+
+\paragraph{Open questions.} How often do existing backup procedures require XOR
+at the scalar level? Does independent checking reduce transcription errors in a
+rehearsal? Can another team reproduce the byte counts and transcript order using
+only the specification? We leave usability studies, larger access structures and
+protocol review to future work.
+
+\section{Conclusion}
+Public verification concerns the dealer's witnesses. Private receipts
+concern the copies presented by their holders. A rehearsal tests
+operational recovery. The original commitments identify residues.
+With the exact profile, the range constraints and two successful
+private checks against one authenticated record identify the canonical
+pair and its exact XOR under the assumptions of
+Section~\ref{sec:exactsecurity}. The result concerns one scalar.
+Future availability and wallet derivation remain separate questions.
+
+\paragraph{Research materials.}
+The Overleaf source is self-contained. From the repository root run
+\texttt{python3 -B tests/vectors.py} for \schemeS{} and
+\texttt{python3 -B tests/exact\_profile.py} for the exact profile.
+Run \path{tests/exact_vectors.py} with Python for the exact generator
+and record fixtures. The public entry point is \path{verifier/check.py}.
+All examples are educational. Never fund them or enter real wallet material.
+
+\paragraph{Acknowledgement.}
+A comment by the user poncho on Cryptography Stack Exchange prompted us to state
+why the shares use XOR rather than modular addition
+(\url{https://crypto.stackexchange.com/questions/120130#comment254447_120130}).
+
+\begin{thebibliography}{99}\small
+\bibitem{afk22} T.~Attema, S.~Fehr, M.~Klooß. Fiat--Shamir transformation of multi-round interactive proofs. Journal of Cryptology 36, article 36 (2023). \url{https://doi.org/10.1007/s00145-023-09478-y}.
+\bibitem{bip32} P.~Wuille. BIP-32: Hierarchical deterministic wallets. 2012.
+\bibitem{bip39} M.~Palatinus, P.~Rusnak, A.~Voisine, S.~Bowe. BIP-39: Mnemonic code for generating deterministic keys. 2013.
+\bibitem{bl88} J.~Benaloh, J.~Leichter. Generalized secret sharing and monotone functions. CRYPTO 1988.
+\bibitem{bd91} E.~F.~Brickell, D.~M.~Davenport. On the classification of ideal secret sharing schemes. Journal of Cryptology 4(2), 1991.
+\bibitem{bpw12} D.~Bernhard, O.~Pereira, B.~Warinschi. How not to prove yourself: pitfalls of the Fiat--Shamir heuristic and applications to Helios. ASIACRYPT 2012.
+\bibitem{br93} M.~Bellare, P.~Rogaway. Random oracles are practical: a paradigm for designing efficient protocols. ACM CCS 1993.
+\bibitem{bulletproofs} B.~B{\"u}nz, J.~Bootle, D.~Boneh, A.~Poelstra, P.~Wuille, G.~Maxwell. Bulletproofs: short proofs for confidential transactions and more. IEEE S\&P 2018. Section and theorem numbers follow the authors' manuscript at \url{https://web.stanford.edu/~buenz/pubs/bulletproofs.pdf}.
+\bibitem{cds94} R.~Cramer, I.~Damg{\aa}rd, B.~Schoenmakers. Proofs of partial knowledge and simplified design of witness hiding protocols. CRYPTO 1994.
+\bibitem{feldman87} P.~Feldman. A practical scheme for non-interactive verifiable secret sharing. FOCS 1987.
+\bibitem{frost} C.~Komlo, I.~Goldberg. FROST: flexible round-optimized Schnorr threshold signatures. SAC 2020.
+\bibitem{fs86} A.~Fiat, A.~Shamir. How to prove yourself: practical solutions to identification and signature problems. CRYPTO 1986.
+\bibitem{groth16} J.~Groth. On the size of pairing-based non-interactive arguments. EUROCRYPT 2016.
+\bibitem{hjkj95} A.~Herzberg, S.~Jarecki, H.~Krawczyk, M.~Yung. Proactive secret sharing or: how to cope with perpetual leakage. CRYPTO 1995.
+\bibitem{ikos07} Y.~Ishai, E.~Kushilevitz, R.~Ostrovsky, A.~Sahai. Zero-knowledge from secure multiparty computation. STOC 2007.
+\bibitem{isn87} M.~Ito, A.~Saito, T.~Nishizeki. Secret sharing scheme realizing general access structure. IEEE Globecom 1987.
+\bibitem{lindell17} Y.~Lindell. Fast secure two-party ECDSA signing. CRYPTO 2017.
+\bibitem{pedersen91} T.~P.~Pedersen. Non-interactive and information-theoretic secure verifiable secret sharing. CRYPTO 1991.
+\bibitem{bn06} M.~Bellare and G.~Neven. Multi-signatures in the plain public-key model and a general forking lemma. ACM CCS 2006, 390--399. \url{https://cseweb.ucsd.edu/~mihir/papers/multisignatures.pdf}.
+\bibitem{ps00} D.~Pointcheval, J.~Stern. Security arguments for digital signatures and blind signatures. Journal of Cryptology 13(3), 2000.
+\bibitem{rfc9380} A.~Faz-Hern{\'a}ndez, S.~Scott, N.~Sullivan, R.~S.~Wahby, C.~A.~Wood. RFC 9380: Hashing to elliptic curves. 2023.
+\bibitem{schnorr91} C.~P.~Schnorr. Efficient signature generation by smart cards. Journal of Cryptology 4(3), 1991.
+\bibitem{sec2} Certicom Research. SEC 2: Recommended elliptic curve domain parameters, v2.0. 2010.
+\bibitem{seedxor} Coinkite. Seed XOR: a simple way of securing seeds with your COLDCARD. \url{https://seedxor.com}.
+\bibitem{shamir79} A.~Shamir. How to share a secret. Communications of the ACM 22(11), 1979.
+\bibitem{shannon49} C.~E.~Shannon. Communication theory of secrecy systems. Bell System Technical Journal 28(4), 1949.
+\bibitem{shor97} P.~W.~Shor. Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer. SIAM Journal on Computing 26(5), 1997.
+\bibitem{slip39} SatoshiLabs. SLIP-0039: Shamir's secret-sharing for mnemonic codes. 2019.
+\bibitem{starks} E.~Ben-Sasson, I.~Bentov, Y.~Horesh, M.~Riabzev. Scalable, transparent, and post-quantum secure computational integrity. IACR ePrint 2018/046.
+\bibitem{stinson94} D.~R.~Stinson. Decomposition constructions for secret-sharing schemes. IEEE Transactions on Information Theory 40(1), 1994.
+\bibitem{cdd00} R.~Cramer, I.~Damg{\aa}rd and S.~Dziembowski. On the complexity of verifiable secret sharing and multiparty computation. STOC 2000. \url{https://doi.org/10.1145/335305.335343}.
+\bibitem{unbound} Unbound Security. Cryptocurrency wallet library white paper, backup and recovery. \url{https://github.com/unboundsecurity/blockchain-crypto-mpc/blob/master/docs/Unbound_Cryptocurrency_Wallet_Library_White_Paper.md}.
+\bibitem{oeisa} OEIS Foundation. A007581. Comment by R.~Chandramouli, 11 January 2009. \url{https://oeis.org/A007581}.
+\bibitem{oeisb} OEIS Foundation. A007582. \url{https://oeis.org/A007582}.
+\bibitem{oeisc} OEIS Foundation. A028401. Formula by R.~Stephan, 23 August 2003. \url{https://oeis.org/A028401}.
+\bibitem{griggs} T.~S.~Griggs. Steiner triple systems and their close relatives. See p.~24. Quasigroups and Related Systems 19 (2011), 23--68. \url{https://www.math.md/files/qrs/v19-n1/v19-n1-(pp23-68).pdf}.
+\bibitem{goucher21} A.~P.~Goucher. Hamming backups: a 2-of-3 variant of SeedXOR. Complex Projective 4-Space, 10 September 2021. \url{https://cp4space.hatsya.com/2021/09/10/hamming-backups-a-2-of-3-variant-of-seedxor/}.
+\bibitem{tz24} A.~Takahashi and G.~Zaverucha. Verifiable Encryption from MPC-in-the-Head. IACR Communications in Cryptology 1(1), 2024. \url{https://doi.org/10.62056/a3wa3zl7s}.
+\bibitem{cs03} J.~Camenisch and V.~Shoup. Practical Verifiable Encryption and Decryption of Discrete Logarithms. CRYPTO 2003. \url{https://www.shoup.net/papers/verenc.pdf}.
+\bibitem{frostbackup} Frostsnap. Frost Backup Scheme. \url{https://github.com/frostsnap/frostsnap/blob/master/frost_backup/README.md}.
+\bibitem{bip32proof} O.~Osuntokun. Post-Quantum BIP-86 Recovery via zk-STARK Proof of BIP-32 Seed Knowledge. \url{https://github.com/Roasbeef/bip32-pq-zkp}.
+\bibitem{msrecovery} S.~T.~V.~Setty et al. Policy-based key recovery.
+Microsoft Technology Licensing LLC. US 10,263,775 B2, 16 April 2019.
+\url{https://patents.google.com/patent/US10263775B2/en}.
+\end{thebibliography}
+
+\appendix
+\section{Proof encodings}\label{app:encoding}
+Points use 33-byte SEC1 compressed encodings. Scalars use 32-byte unsigned
+big-endian encodings with values in $[0,n)$. Tagged hashes follow
+the BIP-340 convention $\mathrm{SHA256}_{t}(m) = \mathrm{SHA256}(\mathrm{SHA256}(t) \,\|\, \mathrm{SHA256}(t) \,\|\, m)$.
+All profiles hash a context string (e.g.\ the route label) prefixed by its UTF-8 byte length in one byte.
+
+\paragraph{\schemeS.} Compute the challenge as
+\[
+\begin{aligned}
+e &= \mathrm{SHA256}_{\texttt{XORShareMap/xor-proof}}(
+      \texttt{"XORShareMap/xor-proof/v2"}\\
+  &\qquad \|\, |ctx| \,\|\, ctx \,\|\, Q \,\|\, M \,\|\, A_f \,\|\, A_q) \bmod n .
+\end{aligned}
+\]
+Form $M$ by concatenating the following blocks in ascending order from $i=0$
+(the least significant bit) through $i=255$. Block $i$
+contains $C^k_i, C^x_i, C^p_i$ followed by $(A_0, A_1)$ for the four OR-proofs in the order $k_i$,
+$x_i$, $p_i$, $s_i$.
+
+\paragraph{Generator bytes.}
+For $g_i$ use the ASCII prefix \texttt{XORShareMap/BP/g/} and append
+the decimal ASCII expansion of $i$ starting at 0, without leading
+zeros, whitespace or a terminator. For $h_i$ replace \texttt{g/}
+by \texttt{h/}. For $u$ use \texttt{XORShareMap/BP/u} without an
+index. In each case append one \emph{binary} counter byte from
+0 to 255 and follow the same SHA-256, reduction modulo $p$ and
+even-$y$ lift as for $H$. The exact profile uses indices 0 through
+2{,}047 for each vector. The legacy benchmark ends at 1{,}023.
+
+\paragraph{Exact profile manifest.}
+The canonical circuit file is \texttt{specification/exact/circuit.json}.
+Its 248{,}501 bytes are compact ASCII JSON without a trailing newline.
+Objects have lexicographically sorted keys. Arrays retain order.
+Signed integers use exact decimal notation without exponents. Implementations
+must preserve integers beyond 53 bits. The SHA-256 digest in hexadecimal is
+\begin{center}\footnotesize
+\texttt{51d9eaf76221ad2ec505398658b26a02e5669f7135a38b0fc79368eb9a751d6f}
+\end{center}
+The following Python 3 listing defines every byte. The input $n$ is
+the secp256k1 group order. Each row is a constant, the weights of
+$(K,X,q)$, and ordered terms (wire, zero-based gate, coefficient).
+The sum of the terms equals the constant plus the weighted inputs.
+The last 506 gates have only the multiplication condition. Honest
+provers fill unused wires with zeros. Verifiers regenerate the manifest
+locally and compare the digest before accepting a record.
+{\footnotesize
+\begin{verbatim}
+def circuit(n):
+    import json
+    rows = []
+    def add(t, c=0, v=(0,0,0)):
+        rows.append([c,v,t])
+    def bit(i):
+        add([("L",i,1),("R",i,-1)],1)
+        add([("O",i,1)])
+    def word(j,start=0,size=256,weighted=True):
+        terms = []
+        for i in range(start,start+size):
+            w = (1 << (i-start)) if weighted else 1
+            if j < 2:
+                terms.append(("L",256*j+i,w))
+            else:
+                terms.extend([("L",i,w),("L",256+i,w),("O",512+i,-2*w)])
+        return terms
+    for i in range(512): bit(i)
+    for i in range(256):
+        add([("L",512+i,1),("L",i,-1)])
+        add([("R",512+i,1),("L",256+i,-1)])
+    for j in range(3): add(word(j),v=[int(i==j) for i in range(3)])
+    B = 1 << 128
+    for j in range(3):
+        base = 768+258*j
+        carry = base+256
+        for i in range(base,carry+1): bit(i)
+        for offset,c,w in [(0,(n-1)%B,-B),(128,(n-1)//B,1)]:
+            terms = word(j,offset,128)
+            terms += [("L",base+offset+i,1<<i) for i in range(128)]
+            add(terms+[("L",carry,w)],c)
+        add(word(j,weighted=False)+[("L",carry+1,-1)])
+        add([("O",carry+1,1)],1)
+    obj = dict(profile="vxs-bp-exact-1",curve="secp256k1",order=n,
+        width=256,bitOrder="lsb0",limbs=[128,128],inputs=["K","X","K^X"],
+        generators=["SEC2-G","XORShareMap/H/secp256k1","XORShareMap/BP/g/",
+                    "XORShareMap/BP/h/","XORShareMap/BP/u"],
+        derive="ASCII,decimal0,no-leading-zeros,uint8-counter,SHA256-mod-p,even-y",
+        gates="L*R=O",active=1542,padded=2048,padding="unused-products",
+        constraints=rows,convention="terms=c+V.weights")
+    return json.dumps(obj,sort_keys=True,separators=(",",":")).encode("ascii")
+\end{verbatim}
+}
+
+\paragraph{Exact challenge schedule.}
+The tag for each challenge is ASCII \texttt{vxs-bp-exact-1/} followed
+by the label. Begin the buffer with the raw 32-byte circuit digest,
+the one-byte length and UTF-8 context (1 to 255 bytes), then compressed
+$C_K,C_X,Q,A_q,A_I,A_O,S$ in that order. For each row of the following
+table, append its data to the buffer, hash the \emph{entire} buffer
+with the corresponding BIP-340 tag, reduce the big-endian result modulo
+$n$, reject zero, and append the resulting 32-byte scalar before continuing.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Label & Data appended before hashing \\ \midrule
+\texttt{y} & none \\
+\texttt{z} & none \\
+\texttt{x} & $T_1,T_3,T_4,T_5,T_6$ \\
+\texttt{w} & $\tau_x,\mu,\hat t$ \\
+\texttt{ipa0} through \texttt{ipa10} & $L_i,R_i$ for the indicated round \\
+\texttt{q} & final inner-product responses $a,b$ \\ \bottomrule
+\end{tabular}
+\end{center}
+After the last fold check the resulting point against
+$a g_{\rm final}+b h_{\rm final}+wab u$ with the folded bases.
+The terminal response is $z_q$. Reject missing, extra or duplicate fields.
+Use lowercase hex for points and scalars. Arrays $T,L,R$ have lengths
+$5,11,11$ respectively, in transmission order.
+Public point fields are \texttt{CK,CX,Q,Aq,AI,AO,S} and arrays
+\texttt{T,L,R}. Scalar fields are \texttt{taux,mu,that,a,b,zq}.
+The remaining fields are \texttt{system}, \texttt{curve}, \texttt{ctx}
+and \texttt{circuit}. Require the profile identifier, \texttt{secp256k1}
+and the locally computed digest. The reference for a private receipt
+is SHA-256 of the complete public object encoded as ASCII JSON.
+Sort the fixed field names lexicographically by ASCII, preserve array order
+and insert no whitespace between tokens, byte-order mark or final newline.
+In strings, prefix quotes and backslashes with a backslash. Encode backspace,
+form feed, line feed, carriage return and tab with the JSON short escapes.
+Leave all other printable ASCII unchanged, including slash. Encode every
+remaining UTF-16 code unit (including DEL) as a backslash, a lowercase
+\texttt{u} and four lowercase hexadecimal digits. Use high then low
+surrogate for supplementary characters. Require valid Unicode without normalization.
+The lowercase hexadecimal digest is \texttt{ref}. Use the literal role
+\texttt{K} or \texttt{X} and 32-byte lowercase hex for both scalars.
+The receipt contains \texttt{ref}, \texttt{role}, \texttt{word} and
+\texttt{opening}. Decode the word in $[1,n)$ and opening in $[0,n)$
+before checking its point. The reference, expected key, role and context
+must be authenticated independently of the supplied receipt.
+
+
+
+\paragraph{Test vectors.} The fixed generators have the following compressed encodings.
+{\footnotesize
+\begin{align*}
+H   &= \texttt{0245e02ce76cabee4f6a23f07b583914f2d387494f88a685fa61d4abeebdf6b886}\\
+g_0 &= \texttt{02a8d601e9bc92581a05221689b4800a2828137225c9e711765741300bfbe9be8f}\\
+h_0 &= \texttt{020909b4fd0f922e49cb5ed1a5bab12ed98c3c01b82c4e62ed433040e08624dcd9}\\
+u   &= \texttt{026c8a6a7fd0e0fa8e02fb5f0ba6ebf0c29d84c952a529be535f8324d722355cbd}
+\end{align*}}%
+For \schemeS{}, \path{tests/vectors.py} accepts \path{test_vectors/sigma.json}
+and rejects the unspendable-key example of Section~\ref{sec:statement}
+and the altered records. The same script also checks legacy \schemeB{}
+fixtures using repository code only. This appendix specifies no legacy
+transcript.
+
+For the exact profile, \path{test_vectors/exact/manifest.json} records
+$g_{2047},h_{2047}$ and SHA-256 of the concatenated compressed points
+(all $g_i$ in index order, then all $h_i$, then $u$, 4{,}097 points total).
+\path{tests/exact_vectors.py} accepts \path{specification/exact/public.json}
+for context \texttt{disposable route 1} and the following compressed $Q$:
+\begin{center}\footnotesize\texttt{0213e0a58a2c79ef8ef3569473f986606d7fa107c5d5705879a748e8fcca7da8ec}\end{center}
+Each of twelve patches applies separately to the original object.
+Replace the named field, deleting it for JSON null. All twelve must fail.
+
+\section{Counting and geometry of XOR triples}\label{app:geometry}
+\paragraph{Counting.} Write $M=2^d$. In an unordered triple
+with XOR zero, repetition forces the form $\{0,a,a\}$, understood as a multiset.
+There are $M$ such triples including the all-zero triple. The remaining triples each
+account for six ordered pairs of distinct nonzero words. The total $S_d$ and number
+of term occurrences $U_d$ are therefore
+\[
+ S_d=M+\frac{(M-1)(M-2)}6=\frac{(M+1)(M+2)}6,\qquad
+ U_d=3S_d=T_{M+1},
+\]
+where $T_j=j(j+1)/2$. In OEIS notation $S_d$ is A007581$(d)$,
+$T_M$ is A007582$(d)$ and $U_d$ is A028401$(d+2)$~\cite{oeisa,oeisb,oeisc}.
+Chandramouli recorded the XOR interpretation in 2009. Stephan recorded the shifted
+factor of three in 2003. The shift matters when comparing the sequences.
+
+\begin{proposition}[Binary form]
+For $d\ge 2$, $U_d$ is a binary palindrome of weight four.
+\end{proposition}
+\begin{proof}
+Expansion gives $U_d=2^{2d-1}+2^d+2^{d-1}+1$. The four distinct exponents occur
+in pairs summing to $2d-1$. At $d=1$ the middle powers overlap with the endpoints
+and $U_1=6$ has binary form $110$.
+\end{proof}
+
+\begin{center}
+\small
+\begin{tabular}{rrrrrl}\toprule
+Bits & Words & Triples & Occurrences & Lines & Binary occurrences \\ \midrule
+2 & 4 & 5 & 15 & 1 & \texttt{1111}\\
+3 & 8 & 15 & 45 & 7 & \texttt{101101}\\
+4 & 16 & 51 & 153 & 35 & \texttt{10011001}\\
+5 & 32 & 187 & 561 & 155 & \texttt{1000110001}\\ \bottomrule
+\end{tabular}
+\end{center}
+
+
+\paragraph{Lines.} For $d\ge2$ let $V = \F_2^d \setminus \{0\}$. The points of $\PG(d-1,2)$ are the $2^d - 1$ elements of $V$, and
+its lines are the two-dimensional subspaces, each containing three nonzero vectors
+$\{a, b, a \xor b\}$.
+
+\begin{proposition}\label{prop:sts}
+The triples $\{a,b,c\}$ of distinct elements of $V$ with $a \xor b = c$ are exactly the lines of
+$\PG(d-1,2)$. Any two distinct points lie on exactly one line, so the lines form a classical projective Steiner triple
+system~\cite{griggs} on $2^d - 1$ points. There are $(2^d-1)(2^d-2)/6$ lines, and $2^{d-1}-1$ pass through each point.
+\end{proposition}
+\begin{proof}
+Distinct $a, b$ span $\{0, a, b, a\xor b\}$, and every 2-dimensional subspace arises this way. The
+line through $a \ne b$ must contain $a \xor b$. Each line accounts for $3! = 6$ of the
+$(2^d-1)(2^d-2)$ ordered pairs. Fixing $a$, the other $2^d - 2$ points pair up into lines through $a$.
+\end{proof}
+
+For $d = 3$ this is the Fano plane, whose seven lines are
+\[
+\{1,2,3\},\ \{1,4,5\},\ \{1,6,7\},\ \{2,4,6\},\ \{2,5,7\},\ \{3,4,7\},\ \{3,5,6\}.
+\]
+The full four-bit space has 51 unordered triples when zero and repetitions
+are allowed, and 35 lines when they are excluded. For the fixed nonzero
+target 5 the eight unordered pairs include $\{0,5\}$.
+
+\section{The triplet map: an explicit enumeration of the lines}\label{app:map}
+To navigate all lines for $d$ up to 256 we need a bijection between lines and grid positions,
+computable in both directions without enumeration. Group lines by their smallest point. For $a \in V$
+let $t(a) = \lfloor \log_2 a \rfloor$.
+
+\begin{lemma}\label{lem:column}
+The lines with smallest point $a$ are $\{b, b \xor a, a\}$ for exactly those $b$ with bit $t(a)$
+clear and $b \ge 2^{t(a)+1}$. There are $2^{d-1} - 2^{t(a)}$ of them, enumerated by
+$r \in [0, 2^{d-1} - 2^{t(a)})$ via $b(r) = \mathrm{ins}_{t(a)}(r + 2^{t(a)})$. Here
+$\mathrm{ins}_t$ inserts a $0$ bit at position $t$, and the inverse is
+$r = \mathrm{del}_{t(a)}(b) - 2^{t(a)}$.
+\end{lemma}
+\begin{proof}[Proof sketch]
+The two points other than $a$ differ exactly in the bits of $a$, in particular in bit $t = t(a)$. Let
+$b$ be the smaller of the two, namely the one with bit $t$ clear. Both exceed $a$ iff $b$ has a set bit above $t$. Deleting bit $t$
+maps such $b$ bijectively onto $[2^t, 2^{d-1})$.
+\end{proof}
+
+Column $a$ at horizontal position $a$, row $r$, plus column $0$ for the degenerate triples
+$x \xor x = 0$, gives the triplet map. Columns $1, \ldots, 2^{d-1}-1$ list every line exactly once, and
+a viewer computes only the cells on screen. At $d = 3$ the columns have heights $3, 2, 2$, accounting for the Fano
+plane's seven lines. Outside column zero, the trace of a nonzero value $v$ is the pencil of lines
+through $v$. Any two distinct nonzero traces share exactly one cell, so the traces of a nondegenerate triple $P$, $K$ and $X$ meet in the
+single cell $\{K, X, P\}$.
+
+\end{document}
