@@ -1,4 +1,4 @@
-% Paper I, V3.7.3 research draft. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+% Paper I, V3.8 extended version. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
@@ -12,7 +12,7 @@
 \pdfstringdefDisableCommands{\def\schemeS{VXS-Sigma}\def\schemeB{VXS-BP}}
 \setlength{\emergencystretch}{3em}
 \setlength{\parindent}{1em}
-\hypersetup{pdftitle={Verifiable XOR Key Splitting},pdfauthor={Steven Hatzakis}}
+\hypersetup{pdftitle={Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares (Extended Version)},pdfauthor={Steven Hatzakis}}
 
 
 \newcommand{\scheme}{\textsf{VXS}}            % working name: Verifiable XOR Sharing
@@ -25,6 +25,8 @@
 \newcommand{\Com}{\mathsf{Com}}
 \newcommand{\Hash}{\mathsf{H}}
 \newcommand{\Rel}{\mathcal{R}}
+\newcommand{\Adv}{\mathsf{Adv}}
+\newcommand{\Ltree}{L_{\rm tree}}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -35,57 +37,69 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
-\title{Verifiable XOR Key Splitting\\[4pt]
-\large Public verification, private receipts and the geometry\\ of two-share recovery}
+\title{Checks Pass, Recovery Fails:\\[4pt]
+\large Recovery Soundness for Committed XOR Key Shares\\[2pt]
+\normalsize (Extended Version)}
 \author{Steven Hatzakis\thanks{Independent researcher.
 Anthropic Claude assisted with the original draft, code and calculations.
-OpenAI Codex assisted with the revision, interface and tests. Independent review is welcome.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\\\small\url{https://stevenhatzakis.com}\quad\url{https://github.com/hatgit/HatXOR}}
-\date{Paper I, research draft v3.7.3 \quad December 2026}
+OpenAI Codex assisted with the revision, interface and tests.
+Earlier versions of this work (up to v3.7.3) circulated under the title
+\emph{Verifiable XOR Key Splitting: Public Verification, Private Receipts and
+the Geometry of Two-Share Recovery}. This extended version incorporates a
+formal treatment of recovery soundness. A shorter main paper with the same title,
+\url{https://github.com/hatgit/HatXOR/blob/paper-v3.8/paper/vxs_paper_v3_8.pdf},
+presents the core results.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\\\small\url{https://stevenhatzakis.com}\quad\url{https://github.com/hatgit/HatXOR}}
+\date{Extended version, v3.8 \quad December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-How can two custodians check separate XOR backup shares against a known
-secp256k1 public key? A proof that the committed XOR agrees with the public
-point up to a blinding term can accept a key for which the dealer knows
-no spending scalar. We describe this unspendable-key pitfall and bind a
-proof of scalar knowledge to the same transcript.
+A secret key split into two shares is often stored by two custodians who
+never meet until recovery. Before that moment each custodian would like
+evidence that the copy they hold, combined with the other, really yields
+the key behind a known public key. Commitments and zero-knowledge proofs
+appear to provide this: a dealer publishes commitments to both shares and
+a proof relating them to the public key, and each custodian checks their
+own share against its commitment. We show that this evidence can be
+complete and still wrong. We define \emph{recovery soundness}, the property
+that public verification and both private checks imply that the stored
+words recombine to the key, and give two attacks on natural constructions.
+The first, an unspendable key, affects additive and bitwise shares alike
+and is prevented by proving knowledge of the discrete logarithm in the
+same transcript. The second, a \emph{residue gap}, arises for bitwise
+shares when the share domain has more elements than the scalar field. A dishonest dealer can then pass
+every public and private check with a pair whose XOR is not the key.
 
-We specify two constructions. The sigma protocol binds shares modulo
-the group order. The compressed exact profile constrains both shares
-and their unreduced XOR to the canonical scalar interval. For the exact
-profile, two successful private checks against the same authenticated
-record identify the exact witness words under the stated security
-assumptions. The exact profile's circuit uses 1{,}542 active multiplication
-gates and its binary proof payload occupies 1{,}215 bytes. A digest
-of the ordered constraints enters the first challenge. We give extraction
-and simulation arguments for the sigma construction and the new
-compressed profile in the classical programmable random-oracle model.
-For the compressed profile we state predicate special soundness and
-the resulting Fiat--Shamir knowledge error, and we treat a separate
-mnemonic-entropy profile in the same way. We also describe both
-compressed profiles as format-preserving instances of verifiable
-witness sharing for two holders.
+For XOR shares of secp256k1 keys we give a construction that is recovery
+sound. A Bulletproofs arithmetic circuit of 1{,}542 multiplication gates
+constrains both shares and their unreduced XOR to the canonical interval
+$[1,n)$, and binds a Schnorr proof for the public key. Proofs occupy
+1{,}215 bytes and verify in about 0.3\,s in JavaScript. We state the
+circuit's extraction argument as predicate special soundness and obtain a
+Fiat--Shamir knowledge error below $(h+1)\,2^{-242.6}$ for $h$ oracle
+queries, with challenges modelled as uniform random-oracle outputs, from which recovery soundness follows under a discrete-logarithm
+relation assumption for the public generators. A Python reference, a browser implementation and test vectors
+are available.
 
-A counting argument connects XOR recovery pairs to binary projective
-lines. We distinguish perfect secrecy of isolated shares under independent
-uniform masking from the statistical guarantee when both shares must be
-valid scalars. A browser demonstration, a separate Python verifier and
-test vectors accompany both constructions.
+This extended version also specifies a transparent bitwise sigma protocol
+with its two-transcript argument, treats a separate profile for mnemonic
+entropy shares relative to an enrollment, including openings derived from
+the words, relates the profiles to the witness-sharing definitions of Abe
+et al., covers several independent splits of one key, and connects XOR
+recovery pairs to lines of binary projective space with an explicit map.
 \end{abstract}
 
-\section{Introduction}
-Suppose a signing device has a known public key $Q$ and its operator stores a backup in two
-locations. One custodian wants to check a transcription without retrieving the other part.
-A checksum can detect copying errors. It does not by itself connect the two parts to $Q$.
-We distinguish three observations. A verifier checks the public statement.
-A holder checks a private opening. A recovery operator tests the actual pair
-against an independently supplied public key. The first two observations can
-be made while the shares remain apart. The third requires both shares in the
-recovery environment. To identify a particular issuance, the reviewer also
-needs a trusted reference for that record, since the same key and route label
-can appear on several records.\footnote{\textbf{Origins.} In 2019, the author
+\section{Introduction}\label{sec:intro}
+
+Consider a key $P$ for secp256k1 with public key $Q=PG$. To avoid a single
+point of failure, the owner splits $P$ into two shares $K$ and $X$ with
+$P=K\xor X$ and gives them to two custodians. The design goal is that
+neither share alone reveals $P$. Its operational cost is that, unless the owner
+rehearses recovery by bringing both shares together, nobody checks whether
+the pair still works until the day it is needed. A transcription error, a
+buggy splitter or a dishonest dealer would then be discovered only at
+recovery.\footnote{\textbf{Origins.} In 2019, the author
 independently enumerated XOR triples of four-bit integers by hand,
 observing that permutations of each triple preserve the XOR relation.
 This investigation subsequently led him to explore connections with
@@ -95,50 +109,96 @@ interpretation: fixing one member of a triple defines a family of
 complementary pairs capable of reconstructing it. This observation
 motivated the present work on verifiable XOR key splitting.}
 
-\paragraph{Motivation.} If a backup format already specifies bitwise XOR, changing the
-operation changes how the backup is read. This paper concerns that case. Where a
-scalar format is open, committed additive shares $P=K+X\bmod n$ are simpler and
-disclose no more than committed XOR shares, so the reason to use XOR is the
-recombination format. XOR generally does not commute with the map $v\mapsto vG$.
-The question here is the cost of retaining binary recombination while checking
-consistency with $Q$.
+A natural remedy publishes Pedersen commitments $C_K,C_X$ to the shares
+together with a zero-knowledge proof that the committed values XOR to the
+scalar behind $Q$. Each custodian then checks that the words on their card
+open their commitment. A third party can verify the proof without seeing
+either share. This separates three observations that are easy to conflate:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \emph{public verification}, which concerns the dealer's witness;
+\item \emph{holder checks}, which concern the copies the custodians actually hold;
+\item \emph{recovery}, which concerns what those copies produce together.
+\end{enumerate}
+The first two can be performed while the shares remain apart; the third
+cannot. The point of the commitments and proof is to let the first two
+stand in for the third. We call a scheme \emph{recovery sound} if they do:
+whenever the proof verifies against an authenticated record and both
+holder checks pass, the stored words recombine to $\log_G Q$.
 
-\paragraph{Scope.} The dealer knows the whole key. This work concerns backup of one
-private scalar, including one used for ECDSA. It does not change signature generation.
-Seed XOR~\cite{seedxor} combines mnemonic entropy. Connecting those bits to a particular derived
-key would also require the BIP-39 and BIP-32 derivations~\cite{bip39,bip32}, including the
-intended passphrase and path. A successful scalar check does not validate a wallet backup.
-
-\paragraph{The observation.} Represent each word by bits and use Pedersen commitments on secp256k1. Booleanity costs one multiplication gate per bit, and the
-XOR of two bits is $k + x - 2kx$, one more gate. The weighted sum is linear in the bit wires and their product wires.
-It can therefore be compared to the scalar represented by $Q$ using the
-same group, without evaluating a hash or non-native arithmetic in the circuit. The base circuit uses 768
-multiplication gates over $\Z_n$, the scalar field of the wallet's own curve. We give two instantiations, which trade size against
-simplicity.
+\paragraph{Two ways to fail.}
+Recovery soundness does not follow from the soundness of the proof. In
+Section~\ref{sec:attacks} we describe two attacks in which every public
+and private check passes and recovery fails.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Unspendable key.} If the proof shows only that the
+committed shares are consistent with $Q$ up to the commitment's blinding
+generator $H$, the dealer can publish a $Q$ whose discrete logarithm
+nobody knows. This is a domain-specific instance of a familiar error with
+Pedersen commitments. We include it because it equally affects additive
+shares, and because the fix interacts with the second attack.
+\item \emph{Residue gap.} Commitments over $\Z_n$ bind residues, while
+bitwise recovery acts on integers in $[0,2^{256})$. Since $n<2^{256}$, a
+share $k<2^{256}-n$ has a second 256-bit representative $k+n$ with the
+same commitment. A dealer proves the relation with $k+n$, hands the
+custodian $k$, and every check passes, yet $k\xor X\ne P$. The gap
+exists whenever the $w$-bit share domain is larger than the scalar field, that is, $2^w>n$. It does
+not arise for additive shares, which recombine modulo $n$.
+\end{itemize}
 
 \paragraph{Contributions.}
-\begin{enumerate}[leftmargin=*,itemsep=2pt]
-\item We specify the public relation, the two private checks and the role of a dealer's
-knowledge of the scalar behind $Q$ (Section~\ref{sec:statement}). We state
-separately the acceptance rule for a recovery rehearsal (Section~\ref{sec:receipt}).
-\item We specify a transparent bitwise construction, \schemeS{}, and
-implement a compressed exact-word profile (Section~\ref{sec:range}).
-We retain the earlier compressed format only as a benchmark.
-\item Section~\ref{sec:security} gives the two-transcript argument for
-\schemeS{} and an accepting-tree argument for the exact profile, with
-a separate simulator for each. We state the tree argument as predicate
-special soundness and derive a concrete Fiat--Shamir knowledge error
-(Proposition~\ref{prop:pss}). Section~\ref{sec:mnemonic} applies the
-same method to the mnemonic-entropy profile, including a variant whose
-holder check needs only the words.
-\item Section~\ref{sec:ws} relates the profiles to the witness-sharing
-definitions of Abe et al.~\cite{crss26} and identifies which properties
-each profile provides.
-\item We give a direct map from grid positions to triples and back. This connects a
-classical incidence structure to a visual explanation of multiple recovery pairs.
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item We define recovery soundness for committed two-share backups with
+separated holders, and a threat model with a malicious dealer
+(Section~\ref{sec:model}).
+\item We show that two natural verification relations fail it, the second
+specifically for bitwise shares (Section~\ref{sec:attacks}).
+\item We give a construction for XOR shares of secp256k1 keys whose
+circuit constrains both shares and their unreduced XOR to $[1,n)$
+(Sections~\ref{sec:range} and~\ref{sec:bp}). Its proofs are 1{,}215 bytes.
+\item We prove recovery soundness with a concrete Fiat--Shamir knowledge
+error obtained through predicate special soundness, and simulation in the
+programmable random-oracle model (Section~\ref{sec:security}).
+\item We report on two interoperating implementations and their
+performance (Section~\ref{sec:eval}).
 \end{enumerate}
+The extended version adds a transparent bitwise sigma protocol
+(Section~\ref{sec:sigma}), the mnemonic-entropy profile
+(Section~\ref{sec:mnemonic}), several independent splits of one key
+(Section~\ref{sec:multi}), a witness-sharing view (Section~\ref{sec:ws}),
+and the geometry of recovery pairs (Section~\ref{sec:geometry} and the
+appendices).
+The building blocks are standard: Pedersen commitments, the
+committed-input arithmetic circuits of Bulletproofs~\cite{bulletproofs},
+Schnorr proofs and the Fiat--Shamir transform. Our contribution is the
+security notion, the two attacks that show why it needs stating, and a
+compact construction that meets it with a concrete bound.
 
-\section{Related work and scope of originality}
+\paragraph{Why XOR?}
+If the share format is free, additive shares $P=K+X\bmod n$ are simpler,
+since commitments are additively homomorphic; Remark~\ref{rem:additive}
+gives the corresponding check. XOR is used where the backup format already
+fixes bitwise recombination. Seed XOR~\cite{seedxor} is a deployed example for mnemonic
+entropy, and XOR is the natural choice whenever shares must remain
+ordinary binary words recoverable with no arithmetic. XOR does not
+commute with $v\mapsto vG$, so the relation to $Q$ must be proved
+bitwise; the residue gap is the price of doing so over a field
+smaller than the share space.
+We are not aware of a deployed system that splits raw secp256k1 scalars
+by XOR. We study the scalar case because it isolates the mathematical
+problem, binding bitwise recovery to a public group element, with an
+unambiguous ground truth in $Q$. The operational motivation is mnemonic
+backup, where the same circuit technique applies to entropy shares
+(Section~\ref{sec:discussion}) but the link to a wallet key passes through
+key derivation.
+
+\paragraph{Scope.} The dealer knows the whole key. This work concerns backup of one
+private scalar, including one used for ECDSA, and does not change signature
+generation. Connecting entropy shares to a particular derived key would also
+require the BIP-39 and BIP-32 derivations~\cite{bip39,bip32}, including the
+intended passphrase and path. A successful scalar check does not validate a
+wallet backup.
+
+\section{Related work and scope of originality}\label{sec:related}
 Shannon's secrecy criterion~\cite{shannon49} concerns the observer's
 distribution. Shamir's polynomial scheme~\cite{shamir79} also provides
 perfect secrecy below threshold under its uniform-coefficient model.
@@ -180,9 +240,21 @@ homomorphic commitments. XOR is not the homomorphism of Pedersen
 commitments, and the bit circuit of Section~\ref{sec:bp} is the price of
 that mismatch. Our shares remain ordinary binary words recovered by XOR.
 
-The proposed contribution is the particular key-level statement, its concrete profiles
-and the accompanying comparison. We use established commitments, bit proofs and
-Fiat--Shamir techniques. We do not claim historical priority.
+\paragraph{Non-canonical encodings.}
+The residue gap belongs to a familiar family: a value accepted in a
+non-canonical representation. EdDSA verification, for example, must
+reject signature scalars not below the group order to prevent
+malleability~\cite{rfc8032}. What differs here is where the failure
+appears. The non-canonical value passes every check, including the
+holder's own, and the error surfaces only at recovery, when the shares
+are finally combined.
+
+The building blocks are established commitments, bit proofs and
+Fiat--Shamir techniques. The contribution is the recovery-soundness notion,
+the two attacks that motivate it and a compact construction that meets it.
+Recovery soundness is the analogue, for separated holders who check only
+their own words, of soundness together with unique recovery in witness
+sharing~\cite{crss26}.
 In particular the public check does not implement a full verifiable secret sharing
 protocol with authenticated channels, complaints and guaranteed delivery.
 
@@ -225,6 +297,140 @@ prove satisfiability of an arithmetic circuit with $N$ multiplication gates in $
 transform~\cite{fs86} makes both non-interactive in the random-oracle model~\cite{br93}, provided
 the full statement is hashed~\cite{bpw12}. For multi-round protocols such as Bulletproofs see Attema,
 Fehr and Kloo\ss{}~\cite{afk22}.
+
+\section{Setting, threat model and definition}\label{sec:model}
+
+\paragraph{Notation.}
+We use the notation of Section~\ref{sec:background} and write
+$\delta=2^{256}-n\approx2^{128.34}$, so $n=2^{256}-\delta$.
+
+\paragraph{Parties.}
+A \emph{dealer} knows $P$, samples shares and issues a public
+\emph{record} $\rho=(\mathsf{st},\pi)$, where the \emph{statement}
+$\mathsf{st}=(Q,\mathit{ctx},C_K,C_X)$ holds the public key, a context string and two
+share commitments, and $\pi$ is a proof for $\mathsf{st}$. Two \emph{holders} each receive a share word and
+its commitment opening. A \emph{verifier} checks $\rho$. Later a
+\emph{recovery operator} combines the holders' words.
+
+\paragraph{Trust assumptions.}
+The dealer may be malicious or buggy and chooses all values, including the
+words handed to holders. The holders and verifier are honest and never
+communicate shares. The verifier obtains the intended public key $\widehat Q$
+and a digest of the intended record through an authenticated channel
+independent of the dealer; without such a reference the dealer could
+simply issue a consistent record for a different key. Delivery,
+availability and erasure by the dealer are outside the model.
+
+\begin{definition}[Committed XOR backup]
+A scheme consists of algorithms $\mathsf{Issue}(P)\to(\rho,s_1,s_2)$,
+$\mathsf{Verify}(\widehat Q,\rho)\to\{0,1\}$ and
+$\mathsf{Check}(\rho,i,s_i)\to\{0,1\}$ for $i\in\{1,2\}$, where a
+holder state $s_i=(w_i,r_i)$ is a 256-bit word and an opening.
+Recovery returns $w_1\xor w_2$. The scheme is \emph{correct} if honest
+issuance passes all checks and $w_1\xor w_2=P$.
+\end{definition}
+
+\begin{definition}[Recovery soundness]\label{def:rs}
+Consider an adversarial dealer $\mathcal A$ that outputs
+$(\widehat Q,\rho,s_1,s_2)$. It wins if both of the following hold:
+\begin{enumerate}[leftmargin=*,itemsep=0pt,label=(\roman*)]
+\item all checks pass: $\mathsf{Verify}(\widehat Q,\rho)=1$, $\mathsf{Check}(\rho,1,s_1)=1$ and $\mathsf{Check}(\rho,2,s_2)=1$;
+\item recovery fails: $w_1\xor w_2\notin[1,n)$, or $(w_1\xor w_2)\,G\ne\widehat Q$.
+\end{enumerate}
+The scheme is \emph{recovery sound} if every efficient $\mathcal A$ wins
+with negligible probability.
+\end{definition}
+Letting the adversary choose $\widehat Q$ is conservative: it covers every
+key the verifier might have authenticated. The condition $w_1\xor w_2<n$
+asks that the recovered word be a canonical scalar, so that software
+which rejects out-of-range keys accepts it. Recovery soundness is the
+analogue, for separated holders who check only their own words, of
+soundness together with unique recovery in the witness sharing of Abe et
+al.~\cite{crss26}; we return to the comparison in Section~\ref{sec:ws}.
+
+\paragraph{Holder privacy.}
+For an honestly issued record, a holder's view $(\rho,s_i)$ should
+reveal nothing about $P$ beyond $Q$. Since $Q$ determines $P$, protection
+of $P$ itself is computational, and we ask only that the view be
+simulatable from $Q$ and an independently sampled word.
+
+\paragraph{Why not something simpler?}
+A hash of each share lets a holder detect transcription errors but does
+not relate the shares to each other or to $Q$; proving a hash preimage
+relation in a circuit would cost far more than the circuit below.
+Publishing the share points $KG$ and $XG$ helps additive shares, where
+$KG+XG=Q$, but not bitwise ones, and it exposes each share to the same
+search as $Q$. Verifiable encryption~\cite{cs03,tz24} and threshold
+signing~\cite{frost,lindell17} change the backup format or the signing
+protocol. We keep the shares as plain binary words recovered by XOR.
+
+\section{Two attacks}\label{sec:attacks}
+
+Both attacks use the following template. The record holds $Q$,
+$C_K=KG+r_KH$, $C_X=XG+r_XH$ and a proof for some relation; holder
+$i$ checks that $C$ opens to $(w_i,r_i)$ and that $w_i\in[1,n)$.
+
+\paragraph{Unspendable key.}
+Suppose the proof shows that the committed XOR bits $p_i$, with bit
+commitments $C^p_i=p_iG+r^p_iH$, satisfy $S-Q=RH$ for a known $R$,
+where $S=\sum_i2^iC^p_i$. This reads as ``$\sum_i2^ip_i=\log_GQ$'', but
+it holds only up to $H$.
+
+\begin{proposition}\label{prop:unspendable}
+A dealer can make every check pass for a public key whose discrete
+logarithm it does not know.
+\end{proposition}
+\begin{proof}
+Choose valid $K,X$, commit honestly and publish
+$Q=(K\xor X)G+tH$ with $t\ne0$. Then
+$S-Q=(\sum_i2^ir^p_i-t)H$, so the dealer knows $R$ and proves it. Both
+holder openings are genuine. Recovery yields $K\xor X$, and
+$(K\xor X)G=Q-tH\ne Q$. Finding $\log_GQ$ would give $\log_GH$.
+\end{proof}
+
+\begin{remark}[Additive shares]\label{rem:additive}
+The same attack applies to additive shares checked by a proof of knowledge
+of $r$ with $C_K+C_X-Q=rH$. Publishing $Q=(K+X)G+tH$ passes every check.
+In both cases the fix is a proof of knowledge of $q$ with $Q=qG$ in the
+same Fiat--Shamir transcript, so that binding forces the committed value
+to equal $q$. For additive shares this suffices: holders check residues,
+and recovery is modulo $n$.
+\end{remark}
+
+\paragraph{Residue gap.}
+Now suppose the dealer-knowledge fix is in place, so that the proof
+establishes $\Rel_{\bmod n}$: there are 256-bit words $K,X$ and $q$ with
+$C_K,C_X$ opening to $K,X$, $Q=qG$, and $K\xor X\equiv q\pmod n$. This is
+what a bitwise sigma protocol~\cite{cds94} or a circuit with Booleanity
+and XOR gates proves when nothing constrains the words' range.
+
+\begin{proposition}\label{prop:residue}
+For bitwise shares of width 256 over secp256k1, a dealer can make every
+public and holder check pass for $\Rel_{\bmod n}$ with a pair whose XOR is
+not $P$.
+\end{proposition}
+\begin{proof}
+Pick $k\in[1,\delta)$ and set $K'=k+n<2^{256}$ and $X=K'\xor P$, redrawing
+$k$ in the rare case $X\ge n$. Prove $\Rel_{\bmod n}$ honestly with
+witness $(K',X,P)$; this is true over the integers, since $K'\xor X=P$.
+Give holder~1 the word $k\in[1,n)$ and opening $r_K$. Since $nG=0$,
+$C_K=K'G+r_KH=kG+r_KH$, so the check passes. Holder~2's check is
+honest. Recovery returns $k\xor X$, which differs from $K'\xor X=P$
+because $k\ne K'$.
+\end{proof}
+
+The attack needs no cryptanalysis; it uses only that the commitment map
+$[0,2^{256})\to\Z_n$ is not injective. Holders cannot detect it from
+$(\rho,s_i)$, since their check is correct. The roughly $2^{128.34}$
+vulnerable words form a negligible fraction for an honest sampler, which
+is why the gap does not show up in testing, but a dishonest dealer
+chooses it deliberately. The gap disappears when $2^w\le n$, for example for 128-bit limbs. It can also be
+closed by a holder-side rule: if each holder rejects words below
+$\delta$, a 256-bit witness congruent to the stored word must equal it,
+since $w-n<0$ and $w+n\ge2^{256}$. This changes the honest sampler by
+about $2^{-127.7}$ in total variation. It fixes the words, but their XOR
+may still be $n$ or larger and must then be reduced. Our construction
+closes both gaps inside the proof.
 
 \section{What one share reveals}\label{sec:entropy}
 Let $P$ have any distribution on valid secrets, and take $K$ independently and uniformly
@@ -279,18 +485,10 @@ For public $(Q, C_K, C_X)$, field elements $r_K,r_X$ and $q\in[1,n)$ let
 Recombination is defined as $P = (K \xor X) \bmod n$. For an honest dealer $K \xor X = P < n$.
 \end{definition}
 
-\paragraph{The unspendable-key example.} A natural formulation proves only that the committed XOR
-bits, summed with weights $2^i$, equal $\log_G Q$ ``up to $H$''. Concretely, the bit commitments
-$C^p_i$ sum to $S = \sum_i 2^i C^p_i$, and the prover shows $S - Q = R H$ for a known $R$. A dishonest
-dealer picks any $K, X$, commits honestly, and publishes $Q = (K \xor X) G + tH$ for some $t \ne 0$.
-Then $S - Q = (\sum_i 2^i r^p_i - t) H$, so the dealer knows $R$ and every check passes. Each holder's
-private opening also succeeds. This does not establish knowledge of the scalar behind $Q$. Our
-earlier formulation implicitly treated knowledge of $\log_G Q$
-as a premise. It must instead follow from the proof. This is a
-domain-specific instance of a familiar error with Pedersen-committed
-values, in which an equality that holds only up to a blinding term is
-read as a statement about a discrete logarithm. We do not claim a new
-class of attack.
+\paragraph{The unspendable-key example.}
+Proposition~\ref{prop:unspendable} shows why the relation includes $q$.
+A proof that the committed XOR equals $\log_GQ$ only up to $H$ lets a
+dishonest dealer publish a key whose discrete logarithm nobody knows.
 
 \paragraph{Dealer knowledge.} Add a Schnorr proof of knowledge of $q$ with $Q = qG$ to the same Fiat--Shamir
 transcript. Section~\ref{sec:security} shows how the shared challenge
@@ -332,11 +530,8 @@ $\Z_n$. On the interval $[1,n)$ the map from integers to residues is
 injective. To infer equality of words by this argument, both the witness
 and the stored value must lie in that interval. The honest sampler imposes
 this restriction. \schemeS{} does not enforce it on the witness.
-A dishonest dealer can exploit this. Choose a stored word $k$ with
-$1\le k<2^{256}-n$, prove with the witness $K'=k+n$ and $X=K'\xor P$
-(drawing $k$ again in the rare case $X\ge n$), and give holder 1 the word $k$. The public proof verifies against the true $Q$,
-both residue checks pass and both stored words lie in $[1,n)$, yet
-$k\xor X\ne P$.
+A dishonest dealer can exploit this
+(Proposition~\ref{prop:residue}).
 
 \paragraph{An exact window for \schemeS{}.}
 Suppose each holder also requires $2^{256}-n\le\widetilde K<n$. A 256-bit
@@ -842,8 +1037,8 @@ prefix, keep its random tape and oracle history immediately before the
 marked answer. Sample independent suffixes until acceptance using that
 same query as the mark for this round. This fixes all earlier marks
 on the path. For a possible pre-answer history $p$ at index $j$ let
-$\rho(p,j)$ be the conditional probability of this event. The history
-in a successful run is weighted by $\rho(p,j)/\epsilon$ relative to
+$\omega(p,j)$ be the conditional probability of this event. The history
+in a successful run is weighted by $\omega(p,j)/\epsilon$ relative to
 its unconditional probability of being reached. Thus the expected
 number of trials for one child, averaged over such histories and summed
 over indices, is at most $h/\epsilon$. Each resampled child marginally
@@ -856,7 +1051,7 @@ probabilities at each depth.
 Generate the full tree before discarding collisions. For any pair
 of siblings, conditioning on a first accepted child, the probability
 of matching its answer or square in a second accepted child is at
-most $2/((n-1)\rho(p,j))$. Averaging as above gives at most
+most $2/((n-1)\omega(p,j))$. Averaging as above gives at most
 $2h/((n-1)\epsilon)$ per pair. A union bound over polynomially many
 pairs suffices. The tree has $28N^3(m+1)$ leaves since
 $4^{\log_2 N}=N^2$. Its cost is polynomial for this family but far
@@ -926,6 +1121,55 @@ per challenge. A direct hybrid transfer adds at most $h\cdot2^{-127}$, which
 dominates $\kappa$ for large $h$. A wide reduction from 512 bits would
 reduce this term to below $h\cdot2^{-255}$ in a future profile, though not to zero. We have not re-derived the theorem
 for the implemented sampler.
+
+\paragraph{Recovery soundness.}
+
+\begin{theorem}[Recovery soundness]\label{thm:rs}
+Let $\mathcal A$ be a dealer that wins with probability $\epsilon$ and
+makes at most $h$ oracle queries, counting the $d=16$ queries needed to
+verify its record. Let $\mathrm{poly}$ be the polynomial in the
+definition of adaptive knowledge soundness~\cite[Section~2.2]{crss26}.
+There is an algorithm $\mathcal B$ that runs $\mathcal A$ at most
+$\Ltree+h(\Ltree-1)$ times in expectation, plus polynomial work, such that
+\[
+\epsilon\le\kappa+\mathrm{poly}(\lambda)\cdot\Adv^{\rm gen}(\mathcal B).
+\]
+\end{theorem}
+\begin{proof}
+Let $\mathcal A'$ run $\mathcal A$, test the winning condition, which it
+can do since it holds $\widehat Q,s_1,s_2$ and the holder checks make no
+oracle queries, and output $\rho=(\mathsf{st},\pi)$ only if
+$\mathcal A$ wins; it records $(\widehat Q,s_1,s_2)$ on the side. Then
+$\mathcal A'$ is an $h$-query prover whose output verifies with
+probability $\epsilon$. Assume $\epsilon>\kappa$, since otherwise the bound is trivial. Corollary~\ref{cor:pss} gives an
+extractor that, with black-box access to $\mathcal A'$, outputs a witness
+for $\Rel_{\rm exact}\vee\Rel_{\rm gen}$ for the statement $\mathsf{st}$ with
+probability at least $(\epsilon-\kappa)/\mathrm{poly}(\lambda)$. Algorithm
+$\mathcal B$ runs this extractor, keeps the side output of a run of $\mathcal A'$ whose
+output has statement $\mathsf{st}$, and outputs a generator relation as follows. If the
+witness is in $\Rel_{\rm gen}$, it outputs it. Otherwise the witness is
+$(K,X,r_K,r_X,q)$ for $\Rel_{\rm exact}$, and holder~1's state gives a
+second opening $(w_1,r_1)$ of $C_K$. If
+$w_1\not\equiv K\pmod n$, the two openings give
+$(w_1-K)G+(r_1-r_K)H=0$, a generator relation. Otherwise $w_1\equiv K$
+with both in $[1,n)$, so $w_1=K$ as integers. The same holds for $w_2$.
+Then $w_1\xor w_2=K\xor X=q\in[1,n)$ and $qG=Q=\widehat Q$, since
+$\mathsf{Verify}$ compares $Q$ with $\widehat Q$. This contradicts the
+winning condition of that run, so this case does not occur.
+Hence $\mathcal B$ outputs a generator relation with probability at least
+$(\epsilon-\kappa)/\mathrm{poly}(\lambda)$.
+\end{proof}
+
+The bound has the form of the knowledge-soundness definition. A sharper
+statement would follow from the success probability of the specific
+extractor behind~\cite[Theorem~1]{crss26}, which we do not derive here.
+
+The holders' range test is essential. A holder who skips it would accept
+the word $K+n$ when $K<\delta$, which is the residue gap of
+Proposition~\ref{prop:residue} seen from the holder's side.
+
+Here $\Adv^{\rm gen}$ denotes the probability of outputting a nontrivial
+relation among the generators, as in the assumption above.
 
 \begin{theorem}[Simulation for the exact profile]\label{thm:exactzk}
 In the same ideal model, the exact profile is zero knowledge for true
@@ -1316,6 +1560,12 @@ only the specification? We leave usability studies, larger access structures and
 protocol review to future work.
 
 \section{Conclusion}
+A verified proof and two successful holder checks are evidence about the
+dealer's witness and the holders' copies. Whether those copies recover the
+key is a separate property, recovery soundness. It fails for natural
+relations through the unspendable key and through the residue gap, and
+the exact profile achieves it with a concrete knowledge error in the
+random-oracle model with uniform challenges.
 Public verification concerns the dealer's witnesses. Private receipts
 concern the copies presented by their holders. A rehearsal tests
 operational recovery. The original commitments identify residues.
@@ -1386,6 +1636,7 @@ why the shares use XOR rather than modular addition
 \bibitem{msrecovery} S.~T.~V.~Setty et al. Policy-based key recovery.
 Microsoft Technology Licensing LLC. US 10,263,775 B2, 16 April 2019.
 \url{https://patents.google.com/patent/US10263775B2/en}.
+\bibitem{rfc8032} S.~Josefsson, I.~Liusvaara. Edwards-curve digital signature algorithm (EdDSA). RFC~8032, 2017.
 \end{thebibliography}
 
 \appendix

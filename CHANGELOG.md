@@ -1,5 +1,12 @@
 # Changelog
 
+## Paper I 3.8 · 22 December 2026
+
+- Paper I is retitled *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares*. Versions up to 3.7.3 were titled *Verifiable XOR Key Splitting*; both new files say so.
+- The main paper (`paper/vxs_paper_v3_8.*`) defines recovery soundness: a verified proof and both holder checks must imply that the stored words recombine to the key. It shows two attacks that pass every check yet fail recovery (an unspendable key, which also affects additive shares, and a residue gap specific to bitwise shares when the share domain is larger than the scalar field), and proves that the exact profile is recovery sound with a concrete knowledge error in the random-oracle model with uniform challenges. Appendices give the full extraction and simulation proofs.
+- The extended version (`paper/vxs_paper_v3_8_extended.*`) contains the main paper's results together with all material from 3.7.3.
+- 3.8 replaces 3.7.3 in `paper/`. The app and protocol are unchanged.
+
 ## Paper I 3.7.3 · 22 December 2026
 
 - Typesetting fixes only. Klooß now renders correctly in Section 3 and the bibliography, and the blinding of S in the exact-profile prover is written θ so that ρ keeps a single meaning. 3.7.3 replaces 3.7.2 in `paper/`.

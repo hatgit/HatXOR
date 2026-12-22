@@ -7,3 +7,12 @@ authors:
 version: "7.7.0"
 type: software
 abstract: "An educational application and manuscript on XOR sharing, finite geometry and verification of committed shares for a secp256k1 public key."
+preferred-citation:
+  type: article
+  title: "Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares"
+  authors:
+    - family-names: "Hatzakis"
+      given-names: "Steven"
+  year: 2026
+  status: preprint
+  url: "https://github.com/hatgit/HatXOR/blob/paper-v3.8/paper/vxs_paper_v3_8.pdf"
