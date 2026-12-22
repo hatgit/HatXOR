@@ -1,5 +1,9 @@
 # Changelog
 
+## Paper I 3.7.1 · 22 December 2026
+
+- Editorial revision; the protocol and the app are unchanged. The oracle query count is now written h (Q is the public key) and the extraction-tree leaf count $L_{tree}$ (K is a share), so the bound reads below (h+1)·2^-242.6. A sentence notes that failure density is normalised by the full challenge space, as in Definition 11 of Abe et al. A 512-bit challenge reduction is described as reducing the sampler term, not removing it. The mnemonic discussion again explains why the additive check for scalar shares does not carry over to entropy shares, without a cost claim. The 7.7.0 app still links to 3.7, which stays in `paper/`.
+
 ## 7.7.0 · 22 December 2026
 
 - Holders check a mnemonic card with the words alone. New proofs use profile research-2, which derives each share opening from the whole share, the enrollment ID, route and role. There is no private check file in cards, packages or QR transfer. See [specification/v7_7](specification/v7_7/README.md).
