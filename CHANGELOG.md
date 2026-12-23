@@ -1,5 +1,9 @@
 # Changelog
 
+## Paper I 3.9.1 · 23 December 2026
+
+- Editorial revision; no claim or protocol changes. The 255-bit section (Section 6; Section 10.2 in the extended version) no longer says there is no browser implementation. It now notes the browser port in HatXOR 7.8.0, which accepts the Python reference's proofs and receipts, and vice versa. Links between the two papers point to 3.9.1. HatXOR 7.8.0 still links to 3.9, which stays in `paper/`.
+
 ## HatXOR 7.8.0 · 22 December 2026
 
 - The Classic lab adds a fourth proof system, **Exact words · 255-bit · experimental** (profile `vxs-bp-exact255-1`, Paper I v3.9, Section 6). Both shares are nonzero 255-bit words, so K ⊕ X < 2^255 < n with no range block: 768 active gates padded to 1,024, 1,149-byte proofs. **Exact words** stays the default.

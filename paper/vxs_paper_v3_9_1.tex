@@ -1,0 +1,1023 @@
+% Paper I, v3.9.1 main paper. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[T1]{fontenc}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+\Urlmuskip=0mu plus 1mu\relax
+\setlength{\emergencystretch}{3em}
+\hypersetup{pdftitle={Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares},pdfauthor={Steven Hatzakis}}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\xor}{\oplus}
+\newcommand{\Rel}{\mathcal{R}}
+\newcommand{\Adv}{\mathsf{Adv}}
+\newcommand{\Exp}{\mathsf{Exp}}
+\newcommand{\Ltree}{L_{\rm tree}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Checks Pass, Recovery Fails:\\[4pt]
+\large Recovery Soundness for Committed XOR Key Shares}
+\author{Steven Hatzakis\thanks{Independent researcher.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\quad\url{https://github.com/hatgit/HatXOR}}
+\date{December 2026\\[2pt]\small Extended version: \url{https://github.com/hatgit/HatXOR/blob/paper-v3.9.1/paper/vxs_paper_v3_9_1_extended.pdf}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A secret key split into two shares is often stored by two custodians who
+never meet until recovery. Before that moment each custodian would like
+evidence that the copy they hold, combined with the other, really yields
+the key behind a known public key. Commitments and zero-knowledge proofs
+appear to provide this: a dealer publishes commitments to both shares and
+a proof relating them to the public key, and each custodian checks their
+own share against its commitment. We show that this evidence can be
+complete and still wrong. We define \emph{recovery soundness}, the property
+that public verification and both private checks imply that the stored
+words recombine to the key, and give two attacks on natural constructions.
+The first, an unspendable key, affects additive and bitwise shares alike
+and is prevented by proving knowledge of the discrete logarithm in the
+same transcript. The second, a \emph{residue gap}, arises for bitwise
+shares when the share domain has more elements than the scalar field. A dishonest dealer can then pass
+every public and private check with a pair whose XOR is not the key.
+
+For XOR shares of secp256k1 keys we give a construction that is recovery
+sound. A Bulletproofs arithmetic circuit of 1{,}542 multiplication gates
+constrains both shares and their unreduced XOR to the canonical interval
+$[1,n)$, and binds a Schnorr proof for the public key. Proofs occupy
+1{,}215 bytes and verify in about 0.3\,s in JavaScript. We state the
+circuit's extraction argument as predicate special soundness and obtain a
+Fiat--Shamir knowledge error below $(h+1)\,2^{-242.6}$ for $h$ oracle
+queries, with challenges modelled as uniform random-oracle outputs, from which recovery soundness follows under a discrete-logarithm
+relation assumption for the public generators. A Python reference, a browser implementation and test vectors
+are available.
+For new keys, restricting both shares to 255 bits removes the residue gap
+by construction. The resulting 768-gate variant has 1{,}149-byte proofs and
+roughly halves proving and verification time.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Consider a key $P$ for secp256k1 with public key $Q=PG$. To avoid a single
+point of failure, the owner splits $P$ into two shares $K$ and $X$ with
+$P=K\xor X$ and gives them to two custodians. The design goal is that
+neither share alone reveals $P$. Its operational cost is that, unless the owner
+rehearses recovery by bringing both shares together, nobody checks whether
+the pair still works until the day it is needed. A transcription error, a
+buggy splitter or a dishonest dealer would then be discovered only at
+recovery.
+
+A natural remedy publishes Pedersen commitments $C_K,C_X$ to the shares
+together with a zero-knowledge proof that the committed values XOR to the
+scalar behind $Q$. Each custodian then checks that the words on their card
+open their commitment. A third party can verify the proof without seeing
+either share. This separates three observations that are easy to conflate:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \emph{public verification}, which concerns the dealer's witness;
+\item \emph{holder checks}, which concern the copies the custodians actually hold;
+\item \emph{recovery}, which concerns what those copies produce together.
+\end{enumerate}
+The first two can be performed while the shares remain apart; the third
+cannot. The point of the commitments and proof is to let the first two
+stand in for the third. We call a scheme \emph{recovery sound} if they do:
+whenever the proof verifies against an authenticated record and both
+holder checks pass, the stored words recombine to $\log_G Q$.
+
+\paragraph{Two ways to fail.}
+Recovery soundness does not follow from the soundness of the proof. In
+Section~\ref{sec:attacks} we describe two attacks in which every public
+and private check passes and recovery fails.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Unspendable key.} If the proof shows only that the
+committed shares are consistent with $Q$ up to the commitment's blinding
+generator $H$, the dealer can publish a $Q$ whose discrete logarithm
+nobody knows. This is a domain-specific instance of a familiar error with
+Pedersen commitments. We include it because it equally affects additive
+shares, and because the fix interacts with the second attack.
+\item \emph{Residue gap.} Commitments over $\Z_n$ bind residues, while
+bitwise recovery acts on integers in $[0,2^{256})$. Since $n<2^{256}$, a
+share $k<2^{256}-n$ has a second 256-bit representative $k+n$ with the
+same commitment. A dealer proves the relation with $k+n$, hands the
+custodian $k$, and every check passes, yet $k\xor X\ne P$. The gap
+exists whenever the $w$-bit share domain is larger than the scalar field, that is, $2^w>n$. It does
+not arise for additive shares, which recombine modulo $n$.
+\end{itemize}
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item We define recovery soundness for committed two-share backups with
+separated holders, and a threat model with a malicious dealer
+(Section~\ref{sec:model}).
+\item We show that two natural verification relations fail it, the second
+specifically for bitwise shares (Section~\ref{sec:attacks}).
+\item We give a construction for XOR shares of secp256k1 keys whose
+circuit constrains both shares and their unreduced XOR to $[1,n)$
+(Section~\ref{sec:construction}). Its proofs are 1{,}215 bytes.
+\item We prove recovery soundness with a concrete Fiat--Shamir knowledge
+error obtained through predicate special soundness, and holder privacy
+in the programmable random-oracle model (Section~\ref{sec:security}).
+\item We give a 255-bit variant for new keys that avoids the residue gap by
+construction with half the circuit, and compare it with additive shares
+and the full-width construction (Section~\ref{sec:narrow}).
+\item We report on two interoperating implementations and their
+performance (Section~\ref{sec:eval}).
+\end{enumerate}
+The building blocks are standard: Pedersen commitments, the
+committed-input arithmetic circuits of Bulletproofs~\cite{bulletproofs},
+Schnorr proofs and the Fiat--Shamir transform. Our contribution is the
+security notion, the two attacks that show why it needs stating, and a
+compact construction that meets it with a concrete bound.
+
+\paragraph{Why XOR?}
+If the share format is free, additive shares $P=K+X\bmod n$ are simpler,
+since commitments are additively homomorphic; Remark~\ref{rem:additive}
+gives the corresponding check. XOR is used where the backup format already
+fixes bitwise recombination. Seed XOR~\cite{seedxor} is a deployed example for mnemonic
+entropy, and XOR is the natural choice whenever shares must remain
+ordinary binary words recoverable with no arithmetic. XOR does not
+commute with $v\mapsto vG$, so the relation to $Q$ must be proved
+bitwise; the residue gap is the price of doing so over a field
+smaller than the share space.
+We are not aware of a deployed system that splits raw secp256k1 scalars
+by XOR. We study the scalar case because it isolates the mathematical
+problem, binding bitwise recovery to a public group element, with an
+unambiguous ground truth in $Q$. The operational motivation is mnemonic
+backup, where the same circuit technique applies to entropy shares
+(Section~\ref{sec:limits}) but the link to a wallet key passes through
+key derivation.
+
+\section{Setting, threat model and definition}\label{sec:model}
+
+\paragraph{Notation.}
+The curve secp256k1~\cite{sec2} has a group of prime order
+$n=2^{256}-\delta$ with $\delta\approx2^{128.34}$, and generator $G$.
+A 256-bit word $v$ is identified with the integer $\sum_i 2^iv_i$. A
+private key is an integer $P\in[1,n)$ and $Q=PG$. A second generator $H$
+has unknown discrete logarithm to base $G$. A Pedersen commitment to
+$v\in\Z_n$ is $vG+rH$ with $r$ uniform; it is perfectly hiding and
+computationally binding under the discrete-logarithm assumption~\cite{pedersen91}.
+
+\paragraph{Parties.}
+A \emph{dealer} knows $P$, samples shares and issues a public
+\emph{record} $\rho=(\mathsf{st},\pi)$, where the \emph{statement}
+$\mathsf{st}=(Q,\mathit{ctx},C_K,C_X)$ holds the public key, a context string and two
+share commitments, and $\pi$ is a proof for $\mathsf{st}$. Two \emph{holders} each receive a share word and
+its commitment opening. A \emph{verifier} checks $\rho$. Later a
+\emph{recovery operator} combines the holders' words.
+
+\paragraph{Trust assumptions.}
+The dealer may be malicious or buggy and chooses all values, including the
+words handed to holders. The holders and verifier are honest and never
+communicate shares. The verifier obtains the intended public key $\widehat Q$
+and a digest of the intended record through an authenticated channel
+independent of the dealer; without such a reference the dealer could
+simply issue a consistent record for a different key. Delivery,
+availability and erasure by the dealer are outside the model.
+
+\begin{definition}[Committed XOR backup]
+A scheme consists of algorithms $\mathsf{Issue}(P)\to(\rho,s_1,s_2)$,
+$\mathsf{Verify}(\widehat Q,\rho)\to\{0,1\}$ and
+$\mathsf{Check}(\rho,i,s_i)\to\{0,1\}$ for $i\in\{1,2\}$, where a
+holder state $s_i=(w_i,r_i)$ is a 256-bit word and an opening.
+Recovery returns $w_1\xor w_2$. The scheme is \emph{correct} if honest
+issuance passes all checks and $w_1\xor w_2=P$.
+\end{definition}
+
+\begin{definition}[Recovery soundness]\label{def:rs}
+Consider an adversarial dealer $\mathcal A$ that outputs
+$(\widehat Q,\rho,s_1,s_2)$. It wins if both of the following hold:
+\begin{enumerate}[leftmargin=*,itemsep=0pt,label=(\roman*)]
+\item all checks pass: $\mathsf{Verify}(\widehat Q,\rho)=1$, $\mathsf{Check}(\rho,1,s_1)=1$ and $\mathsf{Check}(\rho,2,s_2)=1$;
+\item recovery fails: $w_1\xor w_2\notin[1,n)$, or $(w_1\xor w_2)\,G\ne\widehat Q$.
+\end{enumerate}
+The scheme is \emph{recovery sound} if every efficient $\mathcal A$ wins
+with negligible probability.
+\end{definition}
+Letting the adversary choose $\widehat Q$ is conservative: it covers every
+key the verifier might have authenticated. The condition $w_1\xor w_2<n$
+asks that the recovered word be a canonical scalar, so that software
+which rejects out-of-range keys accepts it. Recovery soundness is the
+analogue, for separated holders who check only their own words, of
+soundness together with unique recovery in the witness sharing of Abe et
+al.~\cite{crss26}; we return to the comparison in Section~\ref{sec:related}.
+
+\paragraph{Holder privacy.}
+For an honestly issued record, a holder's view $(\rho,s_i)$ should
+reveal nothing about $P$ beyond $Q$. Since $Q$ determines $P$, protection
+of $P$ itself is computational, and we ask only that the view be
+simulatable from $Q$ and an independently sampled word.
+
+\paragraph{Why not something simpler?}
+A hash of each share lets a holder detect transcription errors but does
+not relate the shares to each other or to $Q$; proving a hash preimage
+relation in a circuit would cost far more than the circuit below.
+Publishing the share points $KG$ and $XG$ helps additive shares, where
+$KG+XG=Q$, but not bitwise ones, and it exposes each share to the same
+search as $Q$. Verifiable encryption~\cite{cs03,tz24} and threshold
+signing~\cite{frost,lindell17} change the backup format or the signing
+protocol. We keep the shares as plain binary words recovered by XOR.
+
+\section{Two attacks}\label{sec:attacks}
+
+Both attacks use the following template. The record holds $Q$,
+$C_K=KG+r_KH$, $C_X=XG+r_XH$ and a proof for some relation; holder
+$i$ checks that $C$ opens to $(w_i,r_i)$ and that $w_i\in[1,n)$.
+
+\paragraph{Unspendable key.}
+Suppose the proof shows that the committed XOR bits $p_i$, with bit
+commitments $C^p_i=p_iG+r^p_iH$, satisfy $S-Q=RH$ for a known $R$,
+where $S=\sum_i2^iC^p_i$. This reads as ``$\sum_i2^ip_i=\log_GQ$'', but
+it holds only up to $H$.
+
+\begin{proposition}\label{prop:unspendable}
+A dealer can make every check pass for a public key whose discrete
+logarithm it does not know.
+\end{proposition}
+\begin{proof}
+Choose valid $K,X$, commit honestly and publish
+$Q=(K\xor X)G+tH$ with $t\ne0$. Then
+$S-Q=(\sum_i2^ir^p_i-t)H$, so the dealer knows $R$ and proves it. Both
+holder openings are genuine. Recovery yields $K\xor X$, and
+$(K\xor X)G=Q-tH\ne Q$. Finding $\log_GQ$ would give $\log_GH$.
+\end{proof}
+
+\begin{remark}[Additive shares]\label{rem:additive}
+The same attack applies to additive shares checked by a proof of knowledge
+of $r$ with $C_K+C_X-Q=rH$. Publishing $Q=(K+X)G+tH$ passes every check.
+In both cases the fix is a proof of knowledge of $q$ with $Q=qG$ in the
+same Fiat--Shamir transcript, so that binding forces the committed value
+to equal $q$. For additive shares this suffices: holders check residues,
+and recovery is modulo $n$.
+\end{remark}
+
+\paragraph{Residue gap.}
+Now suppose the dealer-knowledge fix is in place, so that the proof
+establishes $\Rel_{\bmod n}$: there are 256-bit words $K,X$ and $q$ with
+$C_K,C_X$ opening to $K,X$, $Q=qG$, and $K\xor X\equiv q\pmod n$. This is
+what a bitwise sigma protocol~\cite{cds94} or a circuit with Booleanity
+and XOR gates proves when nothing constrains the words' range.
+
+\begin{proposition}\label{prop:residue}
+For bitwise shares of width 256 over secp256k1, a dealer can make every
+public and holder check pass for $\Rel_{\bmod n}$ with a pair whose XOR is
+not $P$.
+\end{proposition}
+\begin{proof}
+Pick $k\in[1,\delta)$ and set $K'=k+n<2^{256}$ and $X=K'\xor P$, redrawing
+$k$ in the rare case $X\ge n$. Prove $\Rel_{\bmod n}$ honestly with
+witness $(K',X,P)$; this is true over the integers, since $K'\xor X=P$.
+Give holder~1 the word $k\in[1,n)$ and opening $r_K$. Since $nG=0$,
+$C_K=K'G+r_KH=kG+r_KH$, so the check passes. Holder~2's check is
+honest. Recovery returns $k\xor X$, which differs from $K'\xor X=P$
+because $k\ne K'$.
+\end{proof}
+
+The attack needs no cryptanalysis; it uses only that the commitment map
+$[0,2^{256})\to\Z_n$ is not injective. Holders cannot detect it from
+$(\rho,s_i)$, since their check is correct. The roughly $2^{128.34}$
+vulnerable words form a negligible fraction for an honest sampler, which
+is why the gap does not show up in testing, but a dishonest dealer
+chooses it deliberately. The gap disappears when $2^w\le n$, for example for 128-bit limbs or for the 255-bit scalar shares of Section~\ref{sec:narrow}. It can also be
+closed by a holder-side rule: if each holder rejects words below
+$\delta$, a 256-bit witness congruent to the stored word must equal it,
+since $w-n<0$ and $w+n\ge2^{256}$. This changes the honest sampler by
+about $2^{-127.7}$ in total variation. It fixes the words, but their XOR
+may still be $n$ or larger and must then be reduced. Our construction
+closes both gaps inside the proof.
+
+\section{Construction}\label{sec:construction}
+
+\paragraph{Relation.}
+For public $(Q,C_K,C_X)$ let
+\[
+\begin{aligned}
+\Rel_{\rm exact}=\bigl\{&(Q,C_K,C_X;\,K,X,r_K,r_X,q):\
+C_K=KG+r_KH,\ C_X=XG+r_XH,\\
+&Q=qG,\ 1\le K,X,K\xor X<n,\ K\xor X=q\bigr\},
+\end{aligned}
+\]
+where the last equality holds over the integers. Holder $i$ accepts
+$(w_i,r_i)$ if $w_i\in[1,n)$ and it opens the corresponding commitment.
+
+\paragraph{Circuit.}
+We use the committed-input arithmetic circuit protocol of B\"unz et
+al.~\cite[Sections~5.1--5.2]{bulletproofs}, with committed inputs
+$V=(C_K,C_X,Q)$, values $v=(K,X,q)$ and blindings $(r_K,r_X,0)$. The
+public key is thus a commitment with zero blinding, and the protocol
+proves knowledge of its opening. The circuit has $N=2048$
+multiplication gates $a_L\circ a_R=a_O$ and linear constraints
+$W_La_L+W_Ra_R+W_Oa_O=W_Vv+c$.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Bits and XOR} (768 gates). For each bit of $K$ and $X$ a gate
+$b(b-1)=0$; for each position $i$ a gate computing $k_ix_i$. The XOR bit
+is the linear expression $k_i+x_i-2k_ix_i$. Three weighted sums bind
+the bits of $K$, $X$ and their XOR to $v$.
+\item \emph{Canonical range} (774 gates). For a Boolean vector $v$ write
+$V=V_0+BV_1$ with $B=2^{128}$, and $n-1=L+BU$. Allocate 256 Boolean
+slack bits $D=D_0+BD_1$, a Boolean carry $c$ and a field wire $t$, and impose
+\[
+V_0+D_0=L+Bc,\qquad V_1+D_1+c=U,\qquad t\textstyle\sum_iv_i=1.
+\]
+Apply this to $K$, $X$ and the XOR bits. Each block costs 258 gates.
+\end{itemize}
+
+\begin{lemma}[Exact range]\label{lem:range}
+The constraints have a satisfying extension exactly when $1\le V<n$.
+\end{lemma}
+\begin{proof}
+Every side of each limb equation is below $2B<n$, so field equality is
+integer equality, and combining gives $V+D=n-1$ with $D\ge0$. The bit
+sum lies in $[0,256]$ and is invertible exactly when $V\ne0$. Conversely
+take $D=n-1-V$, the low-limb carry and the inverse of the bit sum.
+\end{proof}
+
+The total is $1{,}542$ active gates, padded to $2{,}048$, and $m=3{,}093$
+linear constraints. Range checks on $K$ and $X$ alone would not suffice:
+$K=1$ and $X=n-1$ are canonical but $K\xor X=n$.
+
+\paragraph{Transcript.}
+The prover sends $A_q,A_I,A_O,S$, receives $y,z$, sends
+$T_1,T_3,\dots,T_6$, receives $x$, sends $\tau_x,\mu,\hat t$, receives
+$w$, runs eleven folding rounds of the inner-product argument with
+challenges $s_1,\dots,s_{11}$, sends the final scalars $a,b$, receives $e$ and
+returns $z_q$, completing a Schnorr proof $(A_q,z_q)$ for $Q=qG$.
+Each challenge is a tagged SHA-256 hash of the entire transcript so far,
+reduced modulo $n$ with zero rejected. The hash input begins with a
+digest of the circuit: generator labels, dimensions, commitment order and
+every row and constant. A verifier recomputes this digest locally, so
+records for different circuits cannot be confused. The proof consists of
+31 group elements and 6 scalars, $31\cdot33+6\cdot32=1{,}215$ bytes.
+Generators are derived by try-and-increment from public labels.
+
+\section{Security}\label{sec:security}
+
+\paragraph{Assumptions.}
+We work in a prime-order group with fixed public generators
+$(G,H,\mathbf g,\mathbf h,u)$. The \emph{generator assumption} states that
+no efficient algorithm outputs a nontrivial coefficient vector representing
+the identity on this list, and we write $\Adv^{\rm gen}$ for an
+algorithm's success probability. For independent uniform generators this
+is the discrete-logarithm relation assumption of B\"unz et
+al.~\cite{bulletproofs}, which they relate to the discrete-logarithm
+assumption. Our generators are derived by hashing public labels, and we
+assume the relation assumption holds for them. Challenges are modelled as independent
+programmable random oracles with outputs uniform in $\Z_n^*$. Group
+encodings, field elements and context are canonical. All claims concern
+classical adversaries.
+
+\subsection{Knowledge soundness}
+
+The interactive protocol has $\mu=16$ challenge rounds. Extraction uses a
+tree of accepting transcripts with branching
+$\mathbf k=(N,\,m+1,\,7,\,2,\,4,\dots,4,\,2)$ in the order
+$y,z,x,w,s_1,\dots,s_{11},e$, where siblings share their prefix and have
+distinct challenges. Plain special soundness does not apply: the folding
+step needs sibling challenges with distinct \emph{squares}, and the
+extractor may return a generator relation instead of a witness. Both
+features are captured by predicate special soundness for an extended
+relation~\cite[Definition~12]{crss26}, following Aardal et
+al.~\cite{aab24}. Let $\Rel_{\rm gen}$ hold for any nontrivial relation
+among the generators.
+
+\begin{proposition}[Predicate special soundness]\label{prop:pss}
+Let the predicate require that the four sibling challenges at each folding
+round have pairwise distinct squares, with no other constraint. Then the
+interactive protocol is $(\mathbf k,\Phi)$-predicate special sound for
+$\Rel_{\rm exact}\vee\Rel_{\rm gen}$, with failure density at most
+$(\ell-1)/(n-1)$ for the $\ell$-th sibling of a folding node and zero
+elsewhere.
+\end{proposition}
+\begin{proof}[Proof sketch]
+A new challenge distinct from $\ell-1$ siblings fails the predicate only
+if it is the negative of one of them; as in~\cite[Definition~11]{crss26}
+the bad set is measured against the full challenge space. Extraction
+proceeds bottom-up and is deterministic; every step that compares two
+computed representations of one point either agrees or yields a
+generator relation.
+\emph{Folding.} At a node with point $F$, messages $L,R$ and challenge
+$s$, put $t=s^2$. Each child opens $F+tL+t^{-1}R$ on folded bases. Three
+distinct $t$ interpolate representations of $R+tF+t^2L$; the fourth
+either agrees or gives a relation. Comparing coefficients on the two
+halves shows that the child openings come from a single pair of vectors,
+whose middle coefficient opens $F$ with the correct inner product.
+\emph{Wires.} Two values of $w$ separate the inner product from $u$.
+Three values of $x$ interpolate openings of $A_I,A_O,S$, valid across
+all $y,z$ because these points precede $y$. \emph{Constraints.} Seven
+values of $x$ interpolate the degree-six polynomial check; its $x^2$
+coefficient gives an opening of $\sum_jd_jV_j$ as a polynomial in $z$ of
+degree $m$, which $m+1$ values of $z$ separate into one opening per
+constraint row. The three rows with a commitment weight open
+$C_K,C_X,Q$, and the remaining rows force all linear constraints. $N$
+values of $y$ then force $a_L\circ a_R=a_O$. \emph{Key.} Two values of
+$e$ give $q$ with $Q=qG$ and, by comparison with the opening $(q,0)$ of
+$Q$ from the circuit, fix the committed value. Booleanity and
+Lemma~\ref{lem:range} give $1\le K,X,K\xor X<n$ with $K\xor X=q$.
+Appendix~\ref{app:extract} gives the full derivation.
+\end{proof}
+
+\begin{corollary}[Fiat--Shamir knowledge error]\label{cor:ke}
+In the random-oracle model with challenges uniform in $\Z_n^*$, the
+non-interactive protocol is adaptively knowledge sound for
+$\Rel_{\rm exact}\vee\Rel_{\rm gen}$ against provers making $h$ oracle
+queries, with knowledge error
+\[
+\kappa=\frac{2(h+1)}{n-1}\Bigl(N-1+m+6+1+6\log_2N+1\Bigr)
+=\frac{2(h+1)\cdot5{,}214}{n-1}<(h+1)\,2^{-242.6}.
+\]
+The extractor makes at most $\Ltree+h(\Ltree-1)$ prover calls in expectation, where
+$\Ltree=28N^3(m+1)\approx2^{49.4}$ is the number of leaves.
+\end{corollary}
+\begin{proof}
+Apply~\cite[Theorem~1]{crss26} with Proposition~\ref{prop:pss}. Each
+folding round contributes $\max(3,\,0+1+2+3)/(n-1)=6/(n-1)$, and every other round
+$(k_i-1)/(n-1)$.
+\end{proof}
+
+\subsection{Recovery soundness}
+
+\begin{theorem}[Recovery soundness]\label{thm:rs}
+Let $\mathcal A$ be a dealer that wins with probability $\epsilon$ and
+makes at most $h$ oracle queries, counting the $d=16$ queries needed to
+verify its record. There is an algorithm $\mathcal B$ that runs $\mathcal A$ at most
+$\Ltree+h(\Ltree-1)$ times in expectation, plus polynomial work, such that
+\[
+\epsilon\le\kappa+\Adv^{\rm gen}(\mathcal B).
+\]
+\end{theorem}
+\begin{proof}
+Let $\mathcal A'$ run $\mathcal A$, test the winning condition, which it
+can do since it holds $\widehat Q,s_1,s_2$ and the holder checks make no
+oracle queries, and output $\rho=(\mathsf{st},\pi)$ only if
+$\mathcal A$ wins; it records $(\widehat Q,s_1,s_2)$ on the side. Then
+$\mathcal A'$ is an $h$-query prover whose output verifies with
+probability $\epsilon$. Assume $\epsilon>\kappa$, since otherwise the bound is trivial. The extractor behind
+Corollary~\ref{cor:ke} is that of Attema et al.~\cite{afk22} with predicate
+checks~\cite[Appendix~H.2]{aab24}, and its analysis applies unchanged to
+the failure densities used here~\cite[Remark~2]{crss26}.
+By~\cite[Lemma~H.5]{aab24}, with black-box access to $\mathcal A'$ it
+outputs an accepting tree with $\Phi=1$, and hence by
+Proposition~\ref{prop:pss} a witness for
+$\Rel_{\rm exact}\vee\Rel_{\rm gen}$ for the statement $\mathsf{st}$, with
+probability at least $\epsilon-(h+1)\sum_i\kappa_i(\sigma_i)$ for any
+admissible $\sigma_i$; the lemma's query count excludes verification, so
+it is at most $h$. Take $\sigma_i=1$ on rounds without predicates and
+$\sigma_i=2$ on folding rounds. Then $\kappa_i(1)=(k_i-1)/(n-1)$, and on a
+folding round, with $k_i=4$ and densities $(\ell-1)/(n-1)$,
+$\kappa_i(2)=\max\bigl(7,\tfrac87+\tfrac86\cdot2+\tfrac85\cdot3\bigr)/(n-1)<9/(n-1)$.
+Each is at most twice the corresponding summand $(k_i-1)/(n-1)$ or
+$6/(n-1)$ of Corollary~\ref{cor:ke}, so the probability is at least
+$\epsilon-\kappa$.
+By~\cite[Lemma~H.4]{aab24}, the statement and auxiliary output returned
+by the extractor equal those of its first run of $\mathcal A'$, and every
+transcript in the tree is for that statement, which is part of the first
+prover message~\cite[Appendix~H.2]{aab24}. Since $\mathcal A'$ outputs
+only on a win, when extraction succeeds that run is a win for
+$\mathcal A$ with statement $\mathsf{st}$, and its side output
+$(\widehat Q,s_1,s_2)$ is the auxiliary output. Algorithm $\mathcal B$
+runs the extractor and outputs a generator relation as follows. If the
+witness is in $\Rel_{\rm gen}$, it outputs it. Otherwise the witness is
+$(K,X,r_K,r_X,q)$ for $\Rel_{\rm exact}$, and holder~1's state gives a
+second opening $(w_1,r_1)$ of $C_K$. If
+$w_1\not\equiv K\pmod n$, the two openings give
+$(w_1-K)G+(r_1-r_K)H=0$, a generator relation. Otherwise $w_1\equiv K$
+with both in $[1,n)$, so $w_1=K$ as integers. The same holds for $w_2$.
+Then $w_1\xor w_2=K\xor X=q\in[1,n)$ and $qG=Q=\widehat Q$, since
+$\mathsf{Verify}$ compares $Q$ with $\widehat Q$. This contradicts the
+winning condition of that run, so this case does not occur.
+Hence $\mathcal B$ outputs a generator relation with probability at least
+$\epsilon-\kappa$.
+\end{proof}
+
+Algorithm $\mathcal B$ runs in expected time. Stopping it after
+$2T_{\mathcal B}/(\epsilon-\kappa)$ steps, where $T_{\mathcal B}$ is its
+expected running time, gives by Markov's inequality a strict-time
+algorithm with advantage at least $(\epsilon-\kappa)/2$.
+
+The holders' range test is essential. A holder who skips it would accept
+the word $K+n$ when $K<\delta$, which is the residue gap of
+Proposition~\ref{prop:residue} seen from the holder's side.
+
+\paragraph{Tightness.}
+The knowledge error is small but the reduction is loose by a factor of
+about $2^{49.4}h$ in running time, a consequence of the tree size. Two
+further gaps separate the statement from the implementation. First,
+the implementation reduces a 256-bit digest modulo $n$, which is within
+$2^{-127.65}$ of uniform on $\Z_n^*$ per challenge; a hybrid argument
+adds at most $h\cdot2^{-127}$, which dominates $\kappa$. A 512-bit
+reduction would lower this term to below $h\cdot2^{-255}$. We have not
+re-derived the theorem for the implemented sampler. Second, generators
+are derived by try-and-increment rather than RFC~9380~\cite{rfc9380}.
+
+\subsection{Holder privacy}
+
+\begin{lemma}[One share]\label{lem:share}
+Let $K$ be uniform on $T_P=\{k\in[1,n):k\xor P\in[1,n)\}$ and
+$X=K\xor P$. Then $K$ and $X$ are each within statistical distance
+$(\delta+1)/(n-1)<2^{-127.6}$ of uniform on $[1,n)$, whatever the value of $P$.
+\end{lemma}
+\begin{proof}
+Both are uniform on $T_P$ (for $X$, since $k\mapsto k\xor P$ maps $T_P$
+onto itself). An element $k\in[1,n)$ is missing from $T_P$ only if
+$k\xor P\ge n$, which happens for at most $\delta$ values, or $k=P$.
+Hence $T_P$ misses at most $\delta+1$ elements of $[1,n)$.
+\end{proof}
+
+\begin{theorem}[Holder privacy]\label{thm:privacy}
+In the programmable random-oracle model, holder~$i$'s view of an honest
+record is simulatable from $Q$ and a uniform word in $[1,n)$, up to statistical
+distance $2^{-127.6}+dh/n$, where $d=16$ is the number of challenge rounds.
+\end{theorem}
+\begin{proof}[Proof sketch]
+The other share's commitment has a uniform independent blinding and is
+therefore a uniform point. The protocol is perfect honest-verifier zero
+knowledge for fixed challenges, since all prover coins are uniform over
+the field: the simulator samples $A_I,A_O$, the folded vectors, $\mu$,
+$\tau_x$, four of the $T_j$ and $z_q$ uniformly, and solves for $S$, the
+last $T_j$ and $A_q$. Programming the oracle fails only on a prior
+query to a simulated prefix, each containing a fresh uniform $A_q$.
+Lemma~\ref{lem:share} replaces the holder's word. Appendix~\ref{app:zk}
+gives the details.
+\end{proof}
+
+Hiding of $P$ given $Q$ is computational, and the bound does not cover
+partial leakage of both shares. Against an adversary that can compute
+discrete logarithms~\cite{shor97}, $P$ follows from $Q$ directly and
+binding fails, so the scheme makes no post-quantum claim. An isolated
+share remains statistically hidden.
+
+\section{A 255-bit variant}\label{sec:narrow}
+The residue gap needs a share domain larger than $\Z_n$. If both shares
+are 255-bit words, as poncho suggested~\cite{poncho26}, then
+$K\xor X<2^{255}<n$, and the canonical-range block of
+Section~\ref{sec:construction} is no longer needed.
+
+\paragraph{Relation and circuit.}
+For public $(Q,C_K,C_X)$ let
+\[
+\begin{aligned}
+\Rel_{255}=\bigl\{&(Q,C_K,C_X;\,K,X,r_K,r_X,q):\
+C_K=KG+r_KH,\ C_X=XG+r_XH,\\
+&Q=qG,\ 1\le K,X<2^{255},\ K\xor X=q\ne0\bigr\}.
+\end{aligned}
+\]
+Holder $i$ accepts $(w_i,r_i)$ if $w_i\in[1,2^{255})$ and it opens the
+corresponding commitment. The circuit keeps the Boolean and product gates
+for 255 bit positions (765 gates) and replaces each 258-gate range block
+by one nonzero gate $t\sum_iv_i=1$. This gives 768 active gates,
+$N=1{,}024$, $m=1{,}539$ linear constraints and ten folding rounds.
+Every committed value has the form $\sum_{i<255}2^iv_i$ with Boolean
+$v_i$, so it is below $2^{255}<n$ and its field and integer values agree.
+The transcript is that of Section~\ref{sec:construction} with its own circuit
+digest and tag prefix. Proofs occupy $29\cdot33+6\cdot32=1{,}149$ bytes.
+
+\begin{proposition}[Security of the variant]\label{prop:narrow}
+Corollary~\ref{cor:ke} and Theorem~\ref{thm:rs} hold for $\Rel_{255}$, with
+holders checking $[1,2^{255})$, knowledge error
+\[
+\kappa_{255}=\frac{2(h+1)\cdot2{,}630}{n-1}<(h+1)\,2^{-243.6},
+\]
+$d=15$ challenge rounds, and at most $L_{255}+h(L_{255}-1)$ prover calls
+in expectation, where $L_{255}=28N^3(m+1)\approx2^{45.4}$. Holder~$i$'s view is simulatable as in Theorem~\ref{thm:privacy} from $Q$ and a uniform word in $[1,2^{255})$, up to statistical distance $1/(2^{255}-1)+dh/n$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Proposition~\ref{prop:pss} depends on the circuit only through $N$, $m$,
+the number of folding rounds and the step that turns a satisfying
+assignment into a witness. Here that step is immediate: Boolean bits give
+values below $2^{255}$, and the inverse wires give nonzero values. The
+tree shape becomes $(N,m+1,7,2,4^{\times10},2)$, and the sum in
+Corollary~\ref{cor:ke} becomes $1{,}023+1{,}539+6+1+60+1=2{,}630$. The
+round-by-round comparison with~\cite[Lemma~H.5]{aab24} in the proof of
+Theorem~\ref{thm:rs} is unchanged. In that proof, an extracted $K$ and a
+holder word $w_1$ congruent to it modulo $n$ are both below $2^{255}<n$
+and hence equal, so the same contradiction follows. For privacy, an honest dealer draws $K$ uniformly from
+$[1,2^{255})\setminus\{P\}$. Then $X=K\xor P$ is uniform on the same
+set, which misses one element of $[1,2^{255})$.
+\end{proof}
+
+\paragraph{New keys.}
+A dealer creating a new key samples $P$ uniformly from $[1,(n-1)/2]$,
+which lies below $2^{255}$, and recovery remains $K\xor X$. The
+restriction costs at most one extra run of an attacker.
+
+\begin{lemma}[Half-range keys]\label{lem:half}
+Suppose an algorithm $\mathcal A$ computes $P$ from $PG$ with probability
+$\epsilon$ for $P$ uniform on $[1,(n-1)/2]$. Then running $\mathcal A$ on
+$Q$ and on $-Q$ computes $P$ from $Q=PG$ with probability at least
+$\epsilon$ for $P$ uniform on $[1,n)$.
+\end{lemma}
+\begin{proof}
+Since $n$ is odd, exactly one of $P$ and $n-P$ lies in $[1,(n-1)/2]$,
+and $P\mapsto\min(P,n-P)$ is two-to-one onto that interval, so the
+representative is uniform on it. The run on the matching point among
+$\pm Q$ has the distribution $\mathcal A$ expects, and its answer gives
+$P$ after at most one negation.
+\end{proof}
+
+Pollard's rho method with the negation map~\cite{wz98}, the standard
+attack on secp256k1, already identifies $P$ with $-P$, so the
+restriction leaves the cost of known attacks unchanged.
+
+\paragraph{Existing keys.}
+An existing key with $P>(n-1)/2$ is replaced by $P'=n-P$, and the proof is
+for $P'G=-Q$. Holders then accept a proved key in
+$\{\widehat Q,-\widehat Q\}$. Recovery computes $w=w_1\xor w_2$ and
+returns $w$ or $n-w$, whichever gives $\widehat Q$. The proof of
+Theorem~\ref{thm:rs} shows recovery soundness with
+$(w_1\xor w_2)G\in\{\widehat Q,-\widehat Q\}$ in place of
+$(w_1\xor w_2)G=\widehat Q$ in Definition~\ref{def:rs}. Recovery then
+needs $\widehat Q$ or an address and is no longer pure XOR. Existing
+256-bit XOR shares cannot be checked by this variant at all.
+
+\paragraph{Implementation and comparison.}
+A Python prover and verifier for $\Rel_{255}$ reuse the reference code
+with the changed circuit, under the profile name
+\texttt{vxs-bp-exact255-1}. Tests evaluate every gate and row, and alter
+bit, product and nonzero wires. They also reject words outside
+$[1,2^{255})$, zero words, negated and unspendable keys and records of
+the other profile, and exercise normalised recovery. A browser port in HatXOR 7.8.0 and this code
+accept each other's proofs and receipts. Table~\ref{tab:compare} compares the variant with
+additive shares and with the 256-bit construction.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}llllrrrr@{}}\toprule
+& & \multicolumn{2}{c}{Accepts existing} & & & & \\
+\cmidrule(lr){3-4}
+Construction & Recovery & scalars & 256-bit shares & Gates & Bytes & Prove & Verify \\ \midrule
+Additive & $K+X\bmod n$ & yes & no & --- & 130 & 0.009 & 0.006 \\
+255-bit XOR & XOR, sign & yes & no & 768 & 1{,}149 & 4.43 & 0.36 \\
+256-bit exact & XOR & yes & yes & 1{,}542 & 1{,}215 & 8.42 & 0.66 \\
+\bottomrule
+\end{tabular}
+\caption{The three scalar constructions. Times are Python medians in
+seconds over five runs in one session on the machine of
+Table~\ref{tab:timing}. They come from a separate session and are
+comparable only with each other. The additive proof consists of two
+Schnorr proofs under one challenge, for $C_K+C_X-Q=rH$ and $Q=qG$
+(Remark~\ref{rem:additive}). For 255-bit XOR, the sign step applies only
+to normalised existing keys. Byte counts exclude the statement.}
+\label{tab:compare}
+\end{table}
+
+For new keys the variant halves the padded circuit and roughly halves
+proving and verification time, while the proof shrinks by 66 bytes.
+The 256-bit construction remains the choice when existing full-width
+words must be checked unchanged. Additive shares remain the simplest
+choice when the format is free.
+
+\section{Implementation and evaluation}\label{sec:eval}
+
+We implemented the construction twice: a Python reference prover and
+verifier, and a JavaScript port used in a browser application. Both use
+BigInt arithmetic and derive the same circuit digest from the same
+manifest, and each accepts the other's proofs and holder checks. The
+same contributors wrote both, so their agreement is not independent
+evidence; an independent implementation remains future work. Neither is
+constant time.
+
+\paragraph{Tests.}
+Tests cover fresh proofs and holder checks, including words with leading
+zero bytes. Altered roles, openings, references and non-canonical words
+fail. The pair $K=1$, $X=n-1$ is rejected. Tests evaluate every product and
+linear row and then alter slack, carry and inverse wires, and confirm that
+a record whose circuit digest and expected digest were both changed still
+fails. The unspendable-key fixtures are rejected. These are functional
+checks on finite examples.
+
+\paragraph{Performance.}
+Table~\ref{tab:timing} reports median times over twenty runs on an Apple
+M3 Ultra with Python~3.14.5 and Node~25.7.0, excluding one-time generator
+setup of about 0.9\,s. For comparison it includes a bitwise sigma protocol
+for $\Rel_{\bmod n}$ with dealer knowledge, built from per-bit OR-proofs~\cite{cds94};
+that construction is subject to the residue gap unless holders apply the
+window of Section~\ref{sec:attacks}, and its proofs occupy 123{,}744 bytes.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+& & \multicolumn{2}{c}{Python} & \multicolumn{2}{c}{JavaScript (Node)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Construction & Proof bytes & Prove & Verify & Prove & Verify \\ \midrule
+Bitwise sigma ($\Rel_{\bmod n}$) & 123{,}744 & --- & 5.87 & 1.24 & 1.69 \\
+This work ($\Rel_{\rm exact}$) & 1{,}215 & 9.34 & 0.73 & 4.25 & 0.34 \\
+\bottomrule
+\end{tabular}
+\caption{Proof sizes and median times in seconds over twenty runs,
+excluding setup. Sample standard deviations are below 0.23\,s. No Python
+prover exists for the sigma protocol. Byte counts exclude the statement
+and framing.}
+\label{tab:timing}
+\end{table}
+
+\section{Related work}\label{sec:related}
+
+\paragraph{Verifiable secret sharing.}
+Feldman and Pedersen~\cite{feldman87,pedersen91} let shareholders check
+shares of a polynomial sharing against public commitments; Cramer,
+Damg{\aa}rd and Dziembowski~\cite{cdd00} study the information-theoretic
+setting. In these schemes the reconstruction operation is the one the
+commitments are homomorphic for, so the residue gap cannot arise.
+
+\paragraph{Witness sharing.}
+Abe et al.~\cite{crss26} define witness sharing for an NP relation with
+correctness, privacy, soundness and unique recovery, and give a hash-based
+construction from MPC-in-the-head. Their Section~4.4 discusses the
+alternative of sharing a witness with a verifiable secret sharing scheme
+and adding a non-interactive argument, and notes that it needs compatible
+instantiations, typically homomorphic commitments. Our construction is in
+that second family for $(t,n)=(1,2)$, with the mismatch that XOR is not
+the homomorphism of Pedersen commitments. The residue gap is a concrete
+consequence of that mismatch, and the canonical range constraint is what
+restores unique recovery for holders who check only their own words.
+
+\paragraph{Backups of signing keys.}
+Seed XOR~\cite{seedxor} splits BIP-39~\cite{bip39} entropy by XOR without
+public verification. SLIP-39~\cite{slip39} uses Shamir
+sharing~\cite{shamir79} with a shared identifier that groups shares but
+cannot authenticate a public key. Frostsnap~\cite{frostbackup} encodes an
+indexed FROST share with a checksum over the share and polynomial
+commitment. Verifiable encryption~\cite{cs03,tz24} and wallet backup
+systems~\cite{unbound} prove statements about ciphertexts whose recovery
+needs a decryption key. Threshold signing~\cite{frost,lindell17} avoids
+reconstruction altogether.
+
+\paragraph{Non-canonical encodings.}
+The residue gap belongs to a familiar family: a value accepted in a
+non-canonical representation. EdDSA verification, for example, must
+reject signature scalars not below the group order to prevent
+malleability~\cite{rfc8032}. What differs here is where the failure
+appears. The non-canonical value passes every check, including the
+holder's own, and the error surfaces only at recovery, when the shares
+are finally combined.
+
+\paragraph{Proof systems.}
+Bulletproofs~\cite{bulletproofs} give logarithmic-size proofs for
+arithmetic circuits without trusted setup. Attema, Fehr and
+Kloo\ss{}~\cite{afk22} bound the Fiat--Shamir knowledge error of multi-round
+special-sound protocols, and Aardal et al.~\cite{aab24} extend the bound
+to predicate special soundness, which we apply through the restatement
+of Abe et al.~\cite{crss26}. Generic systems such as Groth16~\cite{groth16}
+and STARKs~\cite{starks} could prove the same relation; we have no
+comparable implementation.
+
+\section{Limitations and extensions}\label{sec:limits}
+
+\paragraph{Scope.}
+Recovery soundness concerns one scalar and the words the holders present
+at check time. It does not establish that copies remain available or that
+the dealer erased $P$, and it presupposes authenticated $\widehat Q$ and
+record. The dealer sees $P$ and the shares, so a malicious dealer can
+always keep a copy; the notion protects against unrecoverable backups, not
+against the dealer.
+
+\paragraph{Wallets.}
+A Bitcoin wallet usually derives keys from mnemonic entropy through
+BIP-39 and BIP-32~\cite{bip32}. Recovery soundness for entropy shares
+relative to a wallet would require those derivations inside the proved
+relation, which this construction does not attempt. The extended
+version~\cite{vxsfull} describes a profile that applies the same circuit
+technique to entropy shares relative to an enrollment commitment, where
+128-bit limbs avoid the residue gap. It also treats several
+independent splits of one key and the projective geometry of XOR
+recovery pairs.
+
+\paragraph{Concrete security.}
+The bound of Corollary~\ref{cor:ke} assumes uniform challenges, and its
+reduction is loose. A wide challenge reduction and an independent
+implementation are the most direct improvements.
+
+\section{Conclusion}
+For a backup split between separated custodians, a verified proof and two
+successful holder checks are evidence about the dealer's witness and the
+holders' copies. Whether those copies recover the key is a separate
+property. We named it, showed that it fails for natural relations, once
+through the unspendable key and once through the residue gap that
+appears whenever the bitwise share domain is larger than the scalar field, and gave
+a 1{,}215-byte construction for XOR shares of secp256k1 keys that achieves
+it with a concrete knowledge error in the random-oracle model with
+uniform challenges. For newly generated keys, 255-bit shares avoid the
+gap by construction with half the circuit.
+
+\paragraph{Availability.}
+Source code, specifications, test vectors and the extended
+version~\cite{vxsfull} are at \url{https://github.com/hatgit/HatXOR}.
+All examples are educational and must not be used with funded keys.
+
+\paragraph{Acknowledgements.}
+Comments and an answer by the user poncho on Cryptography Stack
+Exchange~\cite{poncho26} prompted the comparison with additive shares and
+the 255-bit variant of Section~\ref{sec:narrow}. Anthropic Claude and OpenAI Codex assisted
+with drafting, code and calculations; the author is responsible for all
+claims.
+
+\begin{thebibliography}{99}\small
+\bibitem{poncho26} poncho. Answer to ``Does adding a Schnorr PoK of $\log_GQ$ to the same Fiat--Shamir transcript close the `equality up to $H$' gap for a Pedersen-committed XOR of two shares?''. Cryptography Stack Exchange, December 2026. \url{https://crypto.stackexchange.com/questions/120130}.
+\bibitem{wz98} M.~J.~Wiener, R.~J.~Zuccherato. Faster attacks on elliptic curve cryptosystems. SAC 1998, LNCS 1556, 190--200.
+\bibitem{bulletproofs} B.~B{\"u}nz, J.~Bootle, D.~Boneh, A.~Poelstra, P.~Wuille, G.~Maxwell. Bulletproofs: short proofs for confidential transactions and more. IEEE S\&P 2018. Section and theorem numbers follow the authors' manuscript at \url{https://web.stanford.edu/~buenz/pubs/bulletproofs.pdf}.
+\bibitem{seedxor} Coinkite. Seed XOR: a simple way of securing seeds with your COLDCARD. \url{https://seedxor.com}.
+\bibitem{sec2} Certicom Research. SEC 2: Recommended elliptic curve domain parameters, v2.0. 2010.
+\bibitem{pedersen91} T.~P.~Pedersen. Non-interactive and information-theoretic secure verifiable secret sharing. CRYPTO 1991.
+\bibitem{crss26} M.~Abe, D.~Balb{\'a}s, D.~Bui, M.~Ohkubo, Z.~Shang, A.~Takahashi, M.~Tibouchi. Critical-round special soundness for multi-round proofs. IACR ePrint 2026/1679. \url{https://eprint.iacr.org/2026/1679}.
+\bibitem{cs03} J.~Camenisch and V.~Shoup. Practical Verifiable Encryption and Decryption of Discrete Logarithms. CRYPTO 2003. \url{https://www.shoup.net/papers/verenc.pdf}.
+\bibitem{tz24} A.~Takahashi and G.~Zaverucha. Verifiable Encryption from MPC-in-the-Head. IACR Communications in Cryptology 1(1), 2024. \url{https://doi.org/10.62056/a3wa3zl7s}.
+\bibitem{frost} C.~Komlo, I.~Goldberg. FROST: flexible round-optimized Schnorr threshold signatures. SAC 2020.
+\bibitem{lindell17} Y.~Lindell. Fast secure two-party ECDSA signing. CRYPTO 2017.
+\bibitem{cds94} R.~Cramer, I.~Damg{\aa}rd, B.~Schoenmakers. Proofs of partial knowledge and simplified design of witness hiding protocols. CRYPTO 1994.
+\bibitem{aab24} M.~A.~Aardal, D.~F.~Aranha, K.~Boudgoust, S.~Kolby, A.~Takahashi. Aggregating Falcon signatures with LaBRADOR. CRYPTO 2024, LNCS 14920, 71--106. Full version: IACR ePrint 2024/311, \url{https://eprint.iacr.org/2024/311}. Appendix and lemma numbers refer to the full version.
+\bibitem{vxsfull} S.~Hatzakis. Checks pass, recovery fails: recovery soundness for committed XOR key shares (extended version). v3.9.1, 2026. \url{https://github.com/hatgit/HatXOR/blob/paper-v3.9.1/paper/vxs_paper_v3_9_1_extended.pdf}.
+\bibitem{rfc9380} A.~Faz-Hern{\'a}ndez, S.~Scott, N.~Sullivan, R.~S.~Wahby, C.~A.~Wood. RFC 9380: Hashing to elliptic curves. 2023.
+\bibitem{shor97} P.~W.~Shor. Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer. SIAM Journal on Computing 26(5), 1997.
+\bibitem{feldman87} P.~Feldman. A practical scheme for non-interactive verifiable secret sharing. FOCS 1987.
+\bibitem{cdd00} R.~Cramer, I.~Damg{\aa}rd and S.~Dziembowski. On the complexity of verifiable secret sharing and multiparty computation. STOC 2000. \url{https://doi.org/10.1145/335305.335343}.
+\bibitem{bip39} M.~Palatinus, P.~Rusnak, A.~Voisine, S.~Bowe. BIP-39: Mnemonic code for generating deterministic keys. 2013.
+\bibitem{slip39} SatoshiLabs. SLIP-0039: Shamir's secret-sharing for mnemonic codes. 2019.
+\bibitem{shamir79} A.~Shamir. How to share a secret. Communications of the ACM 22(11), 1979.
+\bibitem{frostbackup} Frostsnap. Frost Backup Scheme. \url{https://github.com/frostsnap/frostsnap/blob/master/frost_backup/README.md}.
+\bibitem{unbound} Unbound Security. Cryptocurrency wallet library white paper, backup and recovery. \url{https://github.com/unboundsecurity/blockchain-crypto-mpc/blob/master/docs/Unbound_Cryptocurrency_Wallet_Library_White_Paper.md}.
+\bibitem{afk22} T.~Attema, S.~Fehr, M.~Kloo\ss. Fiat--Shamir transformation of multi-round interactive proofs. Journal of Cryptology 36, article 36 (2023). \url{https://doi.org/10.1007/s00145-023-09478-y}.
+\bibitem{groth16} J.~Groth. On the size of pairing-based non-interactive arguments. EUROCRYPT 2016.
+\bibitem{starks} E.~Ben-Sasson, I.~Bentov, Y.~Horesh, M.~Riabzev. Scalable, transparent, and post-quantum secure computational integrity. IACR ePrint 2018/046.
+\bibitem{bip32} P.~Wuille. BIP-32: Hierarchical deterministic wallets. 2012.
+\bibitem{rfc8032} S.~Josefsson, I.~Liusvaara. Edwards-curve digital signature algorithm (EdDSA). RFC~8032, 2017.
+\end{thebibliography}
+
+\appendix
+
+\section{Verification equations and extraction}\label{app:extract}
+
+\paragraph{Notation.}
+Write $[\mathbf a,\mathbf g]=\sum_ia_ig_i$ for a group sum and
+$\langle\mathbf a,\mathbf b\rangle$ for a field inner product. For
+challenge $z$ weight linear row $j$ by $z^j$, starting at one, and denote
+the resulting left, right and output coefficient vectors by
+$\mathbf l,\mathbf r,\mathbf o$ and the right-hand side by
+$c+\mathbf d\cdot v$. Put $Y=(1,y,\dots,y^{N-1})$, $D=Y^{-1}$
+componentwise, $\mathbf h'=D\circ\mathbf h$, $V=(C_K,C_X,Q)$ and
+$\delta'=\langle D\circ\mathbf r,\mathbf l\rangle$. With $J=\{1,3,4,5,6\}$
+the verifier checks
+\[
+\hat tG+\tau_xH=x^2\bigl((c+\delta')G+[\mathbf d,V]\bigr)+\sum_{j\in J}x^jT_j,
+\]
+and runs the inner-product check from $\mathcal P(x)+w\hat t\,u$ on
+bases $(\mathbf g,\mathbf h',wu)$, where
+\[
+\mathcal P(x)=xA_I+x^2A_O+x^3S-\mu H+[xD\circ\mathbf r,\mathbf g]
++[x\mathbf l+\mathbf o-Y,\mathbf h'].
+\]
+The last check is $z_qG=A_q+eQ$.
+
+\paragraph{Honest prover.}
+With mask vectors $s_L,s_R$ and uniform field elements
+$\alpha,\beta,\theta,\nu,\tau_j$, the prover sends
+$A_I=[a_L,\mathbf g]+[a_R,\mathbf h]+\alpha H$,
+$A_O=[a_O,\mathbf g]+\beta H$, $S=[s_L,\mathbf g]+[s_R,\mathbf h]+\theta H$
+and $A_q=\nu G$. After $y,z$ it forms
+\[
+\mathbf a(X)=X(a_L+D\circ\mathbf r)+X^2a_O+X^3s_L,\qquad
+\mathbf b(X)=\mathbf o-Y+X(\mathbf l+Y\circ a_R)+X^3Y\circ s_R,
+\]
+and sends $T_j=t_jG+\tau_jH$ for the coefficients $t_j$ of
+$\langle\mathbf a(X),\mathbf b(X)\rangle$, $j\in J$; the coefficient $t_2$
+is fixed by the circuit. At $x$ it sends $\hat t=\langle\mathbf a(x),\mathbf b(x)\rangle$,
+$\mu=x\alpha+x^2\beta+x^3\theta$ and $\tau_x=x^2\mathbf d\cdot\gamma+\sum_{j\in J}x^j\tau_j$,
+where $\gamma=(r_K,r_X,0)$. After $w$ it folds the two evaluated vectors.
+With subscripts for halves of the current vectors and bases $g,h$, it
+sends $L=[a_0,g_1]+[b_1,h_0]+w\langle a_0,b_1\rangle u$ and
+$R=[a_1,g_0]+[b_0,h_1]+w\langle a_1,b_0\rangle u$, and on challenge $s$
+replaces $a,b$ by $sa_0+s^{-1}a_1$ and $s^{-1}b_0+sb_1$ and the bases by
+$s^{-1}g_0+sg_1$ and $sh_0+s^{-1}h_1$.
+
+\begin{lemma}[Opening a folded inner product]\label{lem:fold}
+Given accepting subtrees for four sibling challenges with distinct squares
+at every folding node, one can compute vectors opening the root point,
+including the correct inner-product term, or a generator relation.
+\end{lemma}
+\begin{proof}
+At a leaf the two scalar responses give the opening. At a parent with
+point $F$, messages $L,R$ and challenge $s$, write $t=s^2$. The child
+opens $F+tL+t^{-1}R$ with vectors $a',b'$ on the folded bases. These have
+disjoint supports with nonzero coefficients in the original vectors, so a
+nonzero relation on them lifts to one on the public list.
+
+Multiply each child equation by $t$. Three distinct values of $t$
+interpolate the coefficient vectors of $R+tF+t^2L$ in the parent bases.
+The fourth must agree, or the two computed representations of that point
+give a relation. Call the resulting quadratic coefficient polynomials on
+the halves $G_0,G_1,H_0,H_1$. At all four values $G_1=tG_0$ and
+$H_0=tH_1$. These identities have degree at most three, hence hold
+identically. Thus $G_0=ta_0+a_1$ and $H_1=b_0+tb_1$ for some vectors,
+and the responses satisfy $a'=sa_0+s^{-1}a_1$ and $b'=s^{-1}b_0+sb_1$.
+Then $t\langle a',b'\rangle$ is quadratic in $t$ with middle coefficient
+$\langle a_0,b_0\rangle+\langle a_1,b_1\rangle$. The middle coefficient
+in every basis gives the claimed opening of $F$. Induction completes the
+proof.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:pss}]
+The failure density was shown in Section~\ref{sec:security}. Fix a
+$\mathbf k$-tree of accepting transcripts satisfying the predicate. All
+challenges are nonzero and siblings are distinct. Every comparison
+below of two computed representations of one point either agrees or,
+by subtraction, gives an element of $\Rel_{\rm gen}$; we state only the
+agreeing case.
+
+\emph{Key.} The two values of $e$ below a leaf of the folding tree give
+$q$ with $Q=qG$ by Schnorr special soundness.
+
+\emph{Removing compression.} For each $w$, Lemma~\ref{lem:fold} gives
+\[
+\mathcal P(x)=[\mathbf a,\mathbf g]+[\mathbf b,\mathbf h']
++w(\langle\mathbf a,\mathbf b\rangle-\hat t)\,u .
+\]
+Comparing the two values of $w$ fixes $\mathbf a,\mathbf b$ and forces
+$\langle\mathbf a,\mathbf b\rangle=\hat t$.
+
+\emph{Recovering the wires.} At fixed $y,z$ move the two known vector
+terms of $\mathcal P(x)$ to the other side and add $\mu H$. This gives a
+representation of $xA_I+x^2A_O+x^3S$ at each $x$. Three distinct nonzero
+values interpolate representations of $A_I,A_O,S$ on
+$(\mathbf g,\mathbf h,H)$. Comparing them at the remaining evaluations and
+across branches gives one set of coefficients for the whole tree, since
+these points precede $y$. Call the $\mathbf g,\mathbf h$ coefficients of
+$A_I$ respectively $\mathbf A,\mathbf B$, those of $A_O$ respectively
+$\mathbf C,\mathbf E$, and those of $S$ respectively $\mathbf U,\mathbf W$.
+Then every sampled pair satisfies
+\[
+\mathbf a(x)=x(\mathbf A+D\circ\mathbf r)+x^2\mathbf C+x^3\mathbf U,\qquad
+\mathbf b(x)=\mathbf o-Y+x(\mathbf l+Y\circ\mathbf B)+x^2Y\circ\mathbf E+x^3Y\circ\mathbf W .
+\]
+An arbitrary $\mathbf E$ is allowed; it drops out of the degree-two
+coefficient because $\mathbf a(0)=0$.
+
+\emph{Recovering committed inputs.} Interpolate the first check at the
+seven values of $x$, using the degree-six polynomial
+$\langle\mathbf a(x),\mathbf b(x)\rangle$ and the interpolant of degree
+at most six of the $\tau_x$ values. The coefficient of $x^2$ gives, for a
+computed scalar $\eta$,
+\[
+[\mathbf d,V]=f(y,z)\,G+\eta H,\qquad
+f(y,z)=\langle Y,\mathbf A\circ\mathbf B-\mathbf C\rangle+\langle\mathbf l,\mathbf A\rangle
++\langle\mathbf r,\mathbf B\rangle+\langle\mathbf o,\mathbf C\rangle-c,
+\]
+where the $\delta'$ terms cancel. For each $y$ interpolate this identity
+at the $m+1$ values of $z$, using the interpolant of degree at most $m$
+for $\eta$. The constant coefficient on the left is the identity, and its
+computed opening forces $\langle Y,\mathbf A\circ\mathbf B-\mathbf C\rangle=0$.
+At $N$ distinct values of $y$ this polynomial of degree at most $N-1$
+vanishes, so $\mathbf A\circ\mathbf B=\mathbf C$. The three rows that
+bind $v$ each have exactly one unit commitment weight, in separate rows;
+their coefficients therefore open $C_K$, $C_X$ and $Q$. All other rows
+have zero commitment weights, so their residuals vanish by the same
+comparison with the identity. Comparing the opening of $Q$ with $(q,0)$
+fixes its message as $q$.
+
+\emph{Conclusion.} The wires satisfy every product and linear constraint.
+Booleanity, the copy gates and Lemma~\ref{lem:range} give words $K,X$
+with $1\le K,X,K\xor X<n$ and $K\xor X=q$, together with openings of
+$C_K,C_X$. This is a witness for $\Rel_{\rm exact}$. Every step is
+deterministic and polynomial in the size of the tree.
+\end{proof}
+
+\section{Simulation}\label{app:zk}
+
+\begin{proof}[Proof of Theorem~\ref{thm:privacy}]
+\emph{Fixed challenges.} Choose the whole challenge sequence uniformly in
+advance. Choose $z_q$ uniformly and set $A_q=z_qG-eQ$. Choose $A_I,A_O$
+uniformly in the group, $\mathbf a,\mathbf b$ uniformly in the two
+vector spaces, and $\mu,\tau_x$ uniformly in the field, all independently.
+Put $\hat t=\langle\mathbf a,\mathbf b\rangle$. Solve
+$\mathcal P(x)=[\mathbf a,\mathbf g]+[\mathbf b,\mathbf h']$ for $S$ using
+$x^{-3}$. Choose four of the $T_j$ uniformly and solve the first check
+for $T_6$ using $x^{-6}$. Run the honest folding on $\mathbf a,\mathbf b$.
+
+In the real protocol, for fixed challenges, the blindings $\alpha,\beta$
+make $A_I,A_O$ uniform. The mask vectors enter $\mathbf a,\mathbf b$
+with invertible coefficients $x^3$ and $x^3Y$, so these are uniform. The
+blinding $\theta$ makes $\mu$ uniform given the earlier data, and then
+$S$ is determined by the same equation. The independent $\tau_j$ make the
+four free $T_j$ and $\tau_x$ uniform, with the remaining point determined.
+The Schnorr part is exact. The two laws therefore coincide.
+
+\emph{Programming.} Program the $d$ round oracles at the simulated
+prefixes in order. Every prefix contains the fresh uniform $A_q$, so the
+probability that any was queried before is at most $dh/n$. Otherwise the
+transcript has the honest law.
+
+\emph{Holder view.} The holder's view adds $C_X$ for the other share,
+which is uniform and independent because $r_X$ is, and the holder's own
+word and opening, from which $C_K$ is computed. Replacing the word by a
+uniform element of $[1,n)$ costs $(\delta+1)/(n-1)<2^{-127.6}$ by
+Lemma~\ref{lem:share}.
+\end{proof}
+
+\end{document}
