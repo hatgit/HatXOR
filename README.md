@@ -41,6 +41,7 @@ python3 -B tests/vectors.py          # Sigma and Bulletproofs fixtures, attacks 
 python3 -B tests/exact_vectors.py    # Exact profile: generator digest, public fixture, 12 rejected variants
 python3 -B tests/exact_profile.py    # Fresh Exact proofs and private receipt checks
 python3 -B tests/exact_range.py      # Canonical word constraints and boundary cases
+python3 -B tests/exact255_profile.py # Experimental 255-bit profile (Paper I v3.9, Section 6)
 python3 -B tests/legacy_window.py    # Exact-word window check for the original formats
 python3 -B verifier/check.py test_vectors/bp.json --context 'route 1'
 python3 -B examples/review_backup.py # Reviewer example with an inventory file
@@ -62,10 +63,10 @@ This rebuilds v7 through 7.7.0 in a temporary folder, checks that both apps matc
 
 ## Paper
 
-Paper I, *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares* (v3.8.2), comes in two parts:
+Paper I, *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares* (v3.9), comes in two parts:
 
-- the **main paper** ([PDF](paper/vxs_paper_v3_8_2.pdf), [TeX](paper/vxs_paper_v3_8_2.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_8_2.zip)), with the definition of recovery soundness, the two attacks, the construction and its proofs;
-- the **extended version** ([PDF](paper/vxs_paper_v3_8_2_extended.pdf), [TeX](paper/vxs_paper_v3_8_2_extended.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_8_2_extended.zip)), which adds the sigma protocol, the mnemonic-entropy profile, several splits of one key, the witness-sharing view and the geometry of recovery pairs.
+- the **main paper** ([PDF](paper/vxs_paper_v3_9.pdf), [TeX](paper/vxs_paper_v3_9.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_9.zip)), with the definition of recovery soundness, the two attacks, the construction and its proofs;
+- the **extended version** ([PDF](paper/vxs_paper_v3_9_extended.pdf), [TeX](paper/vxs_paper_v3_9_extended.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_9_extended.zip)), which adds the sigma protocol, the mnemonic-entropy profile, several splits of one key, the witness-sharing view and the geometry of recovery pairs.
 
 Each `.tex` file is self-contained; upload its ZIP to Overleaf and compile with pdfLaTeX. Versions up to 3.7.3 were titled *Verifiable XOR Key Splitting*. Earlier drafts v3.7, v3.6.2 and v3.5.2, which the 7.7.0, 7.6.0 and 7.5.1 apps link to, stay in the same folder. The papers have not been peer reviewed.
 

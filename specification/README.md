@@ -1,6 +1,6 @@
 # Public proof interchange · review profile
 
-See the [exact profile](exact/README.md) for the Python implementation accompanying Paper I v3.3. This page covers the original Paper I v3 scalar profiles. Use the [v7 entropy specification](v7/README.md) for mnemonic records. Consult Appendix A and verifier/check.py for the scalar records. The profile preserves the existing identifiers. It does not specify production custody, private share transport or a wallet format.
+See the [exact profile](exact/README.md) for the Python implementation accompanying Paper I v3.3, and the experimental [255-bit profile](exact255/README.md) of Paper I v3.9. This page covers the original Paper I v3 scalar profiles. Use the [v7 entropy specification](v7/README.md) for mnemonic records. Consult Appendix A and verifier/check.py for the scalar records. The profile preserves the existing identifiers. It does not specify production custody, private share transport or a wallet format.
 
 ## What the holder and reviewer check
 

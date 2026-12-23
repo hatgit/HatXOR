@@ -1,0 +1,95 @@
+{
+  "runs": 5,
+  "python": "3.14.5",
+  "machine": "arm64",
+  "note": "Same process and curve code for all three; Python timings only.",
+  "results": {
+    "exact": {
+      "profile": "vxs-bp-exact-1",
+      "width": 256,
+      "active": 1542,
+      "padded": 2048,
+      "rows": 3093,
+      "folds": 11,
+      "points": 31,
+      "scalars": 6,
+      "bytes": 1215,
+      "prove_median_s": 8.421,
+      "verify_median_s": 0.662,
+      "prove_s": [
+        9.54,
+        8.421,
+        8.403,
+        8.355,
+        8.571
+      ],
+      "verify_s": [
+        0.682,
+        0.662,
+        0.653,
+        0.664,
+        0.662
+      ],
+      "tree_leaves": 744163213574144,
+      "log2_tree": 49.4,
+      "kappa_sum": 5214
+    },
+    "exact255": {
+      "profile": "vxs-bp-exact255-1",
+      "width": 255,
+      "active": 768,
+      "padded": 1024,
+      "rows": 1539,
+      "folds": 10,
+      "points": 29,
+      "scalars": 6,
+      "bytes": 1149,
+      "prove_median_s": 4.426,
+      "verify_median_s": 0.364,
+      "prove_s": [
+        4.935,
+        4.426,
+        4.392,
+        4.336,
+        4.467
+      ],
+      "verify_s": [
+        0.364,
+        0.373,
+        0.354,
+        0.357,
+        0.367
+      ],
+      "tree_leaves": 46299747450880,
+      "log2_tree": 45.4,
+      "kappa_sum": 2630
+    },
+    "additive": {
+      "profile": "additive baseline",
+      "width": 256,
+      "active": 0,
+      "padded": 0,
+      "rows": 0,
+      "folds": 0,
+      "points": 2,
+      "scalars": 2,
+      "bytes": 130,
+      "prove_median_s": 0.009,
+      "verify_median_s": 0.006,
+      "prove_s": [
+        0.009,
+        0.009,
+        0.009,
+        0.008,
+        0.009
+      ],
+      "verify_s": [
+        0.006,
+        0.006,
+        0.006,
+        0.006,
+        0.006
+      ]
+    }
+  }
+}

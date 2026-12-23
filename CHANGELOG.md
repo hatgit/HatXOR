@@ -1,5 +1,13 @@
 # Changelog
 
+## Paper I 3.9 · 22 December 2026
+
+- New section: a 255-bit variant for scalar shares, suggested by poncho on Cryptography Stack Exchange. Both shares are 255-bit words, so their XOR is below n and the residue gap cannot occur. The canonical-range block becomes three nonzero gates: 768 active gates instead of 1,542, a padded circuit of 1,024 instead of 2,048, 1,149-byte proofs instead of 1,215, and roughly half the proving and verification time. Its knowledge error is below (h+1)·2^-243.6.
+- New keys are sampled from [1, (n−1)/2] and recovered by plain XOR. A short lemma shows this costs at most one extra attacker run, and the negation map already makes it free against Pollard rho. Existing keys are normalised to min(P, n−P) and recovered with a sign step from Q. Existing 256-bit XOR shares still need the full-width construction.
+- A table compares additive shares, 255-bit XOR and the 256-bit exact construction: recovery operation, which existing material each accepts, gates, bytes and measured times.
+- Reference code: `verifier/exact255.py` and `verifier/prove_exact255.py` (profile `vxs-bp-exact255-1`, not wired into the app or `check.py`), with tests in `tests/exact255_profile.py`, a benchmark in `tests/bench_exact255.py` and a specification in `specification/exact255/`.
+- The Aardal et al. reference now names the full version (ePrint 2024/311), where Appendix H appears. 3.9 replaces 3.8.2 in `paper/`; 3.8.2 stays at the `paper-v3.8.2` tag. The app is unchanged.
+
 ## Paper I 3.8.2 · 22 December 2026
 
 - Theorem 9 (recovery soundness) now has a concrete bound, ε ≤ κ + Adv^gen(B), with no poly(λ) factor. The proof cites the published extractor analysis of Aardal et al. (CRYPTO 2024): Lemma H.5 for the success probability, checked round by round against the knowledge error of Corollary 8, and Lemma H.4 for keeping the holders' words as the extractor's auxiliary output for the same statement. It also cites Abe et al. Remark 2, which says the analysis carries over to their failure densities. A sentence gives the strict-time version, with advantage at least (ε−κ)/2.

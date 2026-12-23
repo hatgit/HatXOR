@@ -19,7 +19,8 @@ CHAIN = ('7', '7_1', '7_1_1', '7_1_2', '7_2', '7_2_1', '7_2_2', '7_3', '7_4', '7
 SHIPPED = ('hatxor_v7_7.html', 'hatxor_verify_v7_7.html')
 SUMS = 'SHA256SUMS-7.7.0.txt'
 VECTORS = ('tests/vectors.py', 'tests/exact_vectors.py', 'tests/exact_profile.py',
-           'tests/exact_range.py', 'tests/legacy_window.py', 'tests/openings_v7_7.py')
+           'tests/exact_range.py', 'tests/legacy_window.py', 'tests/openings_v7_7.py',
+           'tests/exact255_profile.py')
 
 
 def run(cwd, *args, quiet=False):
@@ -57,8 +58,8 @@ def review_example():
 
 
 def paper():
-    for stem, archive in (('vxs_paper_v3_8_2', 'vxs_overleaf_v3_8_2.zip'),
-                          ('vxs_paper_v3_8_2_extended', 'vxs_overleaf_v3_8_2_extended.zip')):
+    for stem, archive in (('vxs_paper_v3_9', 'vxs_overleaf_v3_9.zip'),
+                          ('vxs_paper_v3_9_extended', 'vxs_overleaf_v3_9_extended.zip')):
         tex = (ROOT/f'paper/{stem}.tex').read_bytes()
         with ZipFile(ROOT/f'paper/{archive}') as z:
             if z.namelist() != ['main.tex'] or z.read('main.tex') != tex:

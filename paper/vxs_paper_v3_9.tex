@@ -1,4 +1,4 @@
-% Paper I, v3.8.2 main paper. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+% Paper I, v3.9 main paper. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
@@ -31,7 +31,7 @@
 \title{Checks Pass, Recovery Fails:\\[4pt]
 \large Recovery Soundness for Committed XOR Key Shares}
 \author{Steven Hatzakis\thanks{Independent researcher.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\quad\url{https://github.com/hatgit/HatXOR}}
-\date{December 2026\\[2pt]\small Extended version: \url{https://github.com/hatgit/HatXOR/blob/paper-v3.8.2/paper/vxs_paper_v3_8_2_extended.pdf}}
+\date{December 2026\\[2pt]\small Extended version: \url{https://github.com/hatgit/HatXOR/blob/paper-v3.9/paper/vxs_paper_v3_9_extended.pdf}}
 
 \begin{document}
 \maketitle
@@ -63,6 +63,9 @@ Fiat--Shamir knowledge error below $(h+1)\,2^{-242.6}$ for $h$ oracle
 queries, with challenges modelled as uniform random-oracle outputs, from which recovery soundness follows under a discrete-logarithm
 relation assumption for the public generators. A Python reference, a browser implementation and test vectors
 are available.
+For new keys, restricting both shares to 255 bits removes the residue gap
+by construction. The resulting 768-gate variant has 1{,}149-byte proofs and
+roughly halves proving and verification time.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -125,6 +128,9 @@ circuit constrains both shares and their unreduced XOR to $[1,n)$
 \item We prove recovery soundness with a concrete Fiat--Shamir knowledge
 error obtained through predicate special soundness, and holder privacy
 in the programmable random-oracle model (Section~\ref{sec:security}).
+\item We give a 255-bit variant for new keys that avoids the residue gap by
+construction with half the circuit, and compare it with additive shares
+and the full-width construction (Section~\ref{sec:narrow}).
 \item We report on two interoperating implementations and their
 performance (Section~\ref{sec:eval}).
 \end{enumerate}
@@ -283,7 +289,7 @@ $[0,2^{256})\to\Z_n$ is not injective. Holders cannot detect it from
 $(\rho,s_i)$, since their check is correct. The roughly $2^{128.34}$
 vulnerable words form a negligible fraction for an honest sampler, which
 is why the gap does not show up in testing, but a dishonest dealer
-chooses it deliberately. The gap disappears when $2^w\le n$, for example for 128-bit limbs. It can also be
+chooses it deliberately. The gap disappears when $2^w\le n$, for example for 128-bit limbs or for the 255-bit scalar shares of Section~\ref{sec:narrow}. It can also be
 closed by a holder-side rule: if each holder rejects words below
 $\delta$, a 256-bit witness congruent to the stored word must equal it,
 since $w-n<0$ and $w+n\ge2^{256}$. This changes the honest sampler by
@@ -551,6 +557,125 @@ discrete logarithms~\cite{shor97}, $P$ follows from $Q$ directly and
 binding fails, so the scheme makes no post-quantum claim. An isolated
 share remains statistically hidden.
 
+\section{A 255-bit variant}\label{sec:narrow}
+The residue gap needs a share domain larger than $\Z_n$. If both shares
+are 255-bit words, as poncho suggested~\cite{poncho26}, then
+$K\xor X<2^{255}<n$, and the canonical-range block of
+Section~\ref{sec:construction} is no longer needed.
+
+\paragraph{Relation and circuit.}
+For public $(Q,C_K,C_X)$ let
+\[
+\begin{aligned}
+\Rel_{255}=\bigl\{&(Q,C_K,C_X;\,K,X,r_K,r_X,q):\
+C_K=KG+r_KH,\ C_X=XG+r_XH,\\
+&Q=qG,\ 1\le K,X<2^{255},\ K\xor X=q\ne0\bigr\}.
+\end{aligned}
+\]
+Holder $i$ accepts $(w_i,r_i)$ if $w_i\in[1,2^{255})$ and it opens the
+corresponding commitment. The circuit keeps the Boolean and product gates
+for 255 bit positions (765 gates) and replaces each 258-gate range block
+by one nonzero gate $t\sum_iv_i=1$. This gives 768 active gates,
+$N=1{,}024$, $m=1{,}539$ linear constraints and ten folding rounds.
+Every committed value has the form $\sum_{i<255}2^iv_i$ with Boolean
+$v_i$, so it is below $2^{255}<n$ and its field and integer values agree.
+The transcript is that of Section~\ref{sec:construction} with its own circuit
+digest and tag prefix. Proofs occupy $29\cdot33+6\cdot32=1{,}149$ bytes.
+
+\begin{proposition}[Security of the variant]\label{prop:narrow}
+Corollary~\ref{cor:ke} and Theorem~\ref{thm:rs} hold for $\Rel_{255}$, with
+holders checking $[1,2^{255})$, knowledge error
+\[
+\kappa_{255}=\frac{2(h+1)\cdot2{,}630}{n-1}<(h+1)\,2^{-243.6},
+\]
+$d=15$ challenge rounds, and at most $L_{255}+h(L_{255}-1)$ prover calls
+in expectation, where $L_{255}=28N^3(m+1)\approx2^{45.4}$. Holder~$i$'s view is simulatable as in Theorem~\ref{thm:privacy} from $Q$ and a uniform word in $[1,2^{255})$, up to statistical distance $1/(2^{255}-1)+dh/n$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Proposition~\ref{prop:pss} depends on the circuit only through $N$, $m$,
+the number of folding rounds and the step that turns a satisfying
+assignment into a witness. Here that step is immediate: Boolean bits give
+values below $2^{255}$, and the inverse wires give nonzero values. The
+tree shape becomes $(N,m+1,7,2,4^{\times10},2)$, and the sum in
+Corollary~\ref{cor:ke} becomes $1{,}023+1{,}539+6+1+60+1=2{,}630$. The
+round-by-round comparison with~\cite[Lemma~H.5]{aab24} in the proof of
+Theorem~\ref{thm:rs} is unchanged. In that proof, an extracted $K$ and a
+holder word $w_1$ congruent to it modulo $n$ are both below $2^{255}<n$
+and hence equal, so the same contradiction follows. For privacy, an honest dealer draws $K$ uniformly from
+$[1,2^{255})\setminus\{P\}$. Then $X=K\xor P$ is uniform on the same
+set, which misses one element of $[1,2^{255})$.
+\end{proof}
+
+\paragraph{New keys.}
+A dealer creating a new key samples $P$ uniformly from $[1,(n-1)/2]$,
+which lies below $2^{255}$, and recovery remains $K\xor X$. The
+restriction costs at most one extra run of an attacker.
+
+\begin{lemma}[Half-range keys]\label{lem:half}
+Suppose an algorithm $\mathcal A$ computes $P$ from $PG$ with probability
+$\epsilon$ for $P$ uniform on $[1,(n-1)/2]$. Then running $\mathcal A$ on
+$Q$ and on $-Q$ computes $P$ from $Q=PG$ with probability at least
+$\epsilon$ for $P$ uniform on $[1,n)$.
+\end{lemma}
+\begin{proof}
+Since $n$ is odd, exactly one of $P$ and $n-P$ lies in $[1,(n-1)/2]$,
+and $P\mapsto\min(P,n-P)$ is two-to-one onto that interval, so the
+representative is uniform on it. The run on the matching point among
+$\pm Q$ has the distribution $\mathcal A$ expects, and its answer gives
+$P$ after at most one negation.
+\end{proof}
+
+Pollard's rho method with the negation map~\cite{wz98}, the standard
+attack on secp256k1, already identifies $P$ with $-P$, so the
+restriction leaves the cost of known attacks unchanged.
+
+\paragraph{Existing keys.}
+An existing key with $P>(n-1)/2$ is replaced by $P'=n-P$, and the proof is
+for $P'G=-Q$. Holders then accept a proved key in
+$\{\widehat Q,-\widehat Q\}$. Recovery computes $w=w_1\xor w_2$ and
+returns $w$ or $n-w$, whichever gives $\widehat Q$. The proof of
+Theorem~\ref{thm:rs} shows recovery soundness with
+$(w_1\xor w_2)G\in\{\widehat Q,-\widehat Q\}$ in place of
+$(w_1\xor w_2)G=\widehat Q$ in Definition~\ref{def:rs}. Recovery then
+needs $\widehat Q$ or an address and is no longer pure XOR. Existing
+256-bit XOR shares cannot be checked by this variant at all.
+
+\paragraph{Implementation and comparison.}
+A Python prover and verifier for $\Rel_{255}$ reuse the reference code
+with the changed circuit, under the profile name
+\texttt{vxs-bp-exact255-1}. Tests evaluate every gate and row, and alter
+bit, product and nonzero wires. They also reject words outside
+$[1,2^{255})$, zero words, negated and unspendable keys and records of
+the other profile, and exercise normalised recovery. There is no browser
+implementation yet. Table~\ref{tab:compare} compares the variant with
+additive shares and with the 256-bit construction.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}llllrrrr@{}}\toprule
+& & \multicolumn{2}{c}{Accepts existing} & & & & \\
+\cmidrule(lr){3-4}
+Construction & Recovery & scalars & 256-bit shares & Gates & Bytes & Prove & Verify \\ \midrule
+Additive & $K+X\bmod n$ & yes & no & --- & 130 & 0.009 & 0.006 \\
+255-bit XOR & XOR, sign & yes & no & 768 & 1{,}149 & 4.43 & 0.36 \\
+256-bit exact & XOR & yes & yes & 1{,}542 & 1{,}215 & 8.42 & 0.66 \\
+\bottomrule
+\end{tabular}
+\caption{The three scalar constructions. Times are Python medians in
+seconds over five runs in one session on the machine of
+Table~\ref{tab:timing}. They come from a separate session and are
+comparable only with each other. The additive proof consists of two
+Schnorr proofs under one challenge, for $C_K+C_X-Q=rH$ and $Q=qG$
+(Remark~\ref{rem:additive}). For 255-bit XOR, the sign step applies only
+to normalised existing keys. Byte counts exclude the statement.}
+\label{tab:compare}
+\end{table}
+
+For new keys the variant halves the padded circuit and roughly halves
+proving and verification time, while the proof shrinks by 66 bytes.
+The 256-bit construction remains the choice when existing full-width
+words must be checked unchanged. Additive shares remain the simplest
+choice when the format is free.
+
 \section{Implementation and evaluation}\label{sec:eval}
 
 We implemented the construction twice: a Python reference prover and
@@ -680,7 +805,8 @@ through the unspendable key and once through the residue gap that
 appears whenever the bitwise share domain is larger than the scalar field, and gave
 a 1{,}215-byte construction for XOR shares of secp256k1 keys that achieves
 it with a concrete knowledge error in the random-oracle model with
-uniform challenges.
+uniform challenges. For newly generated keys, 255-bit shares avoid the
+gap by construction with half the circuit.
 
 \paragraph{Availability.}
 Source code, specifications, test vectors and the extended
@@ -688,12 +814,15 @@ version~\cite{vxsfull} are at \url{https://github.com/hatgit/HatXOR}.
 All examples are educational and must not be used with funded keys.
 
 \paragraph{Acknowledgements.}
-A comment by the user poncho on Cryptography Stack Exchange prompted the
-comparison with additive shares. Anthropic Claude and OpenAI Codex assisted
+Comments and an answer by the user poncho on Cryptography Stack
+Exchange~\cite{poncho26} prompted the comparison with additive shares and
+the 255-bit variant of Section~\ref{sec:narrow}. Anthropic Claude and OpenAI Codex assisted
 with drafting, code and calculations; the author is responsible for all
 claims.
 
 \begin{thebibliography}{99}\small
+\bibitem{poncho26} poncho. Answer to ``Does adding a Schnorr PoK of $\log_GQ$ to the same Fiat--Shamir transcript close the `equality up to $H$' gap for a Pedersen-committed XOR of two shares?''. Cryptography Stack Exchange, December 2026. \url{https://crypto.stackexchange.com/questions/120130}.
+\bibitem{wz98} M.~J.~Wiener, R.~J.~Zuccherato. Faster attacks on elliptic curve cryptosystems. SAC 1998, LNCS 1556, 190--200.
 \bibitem{bulletproofs} B.~B{\"u}nz, J.~Bootle, D.~Boneh, A.~Poelstra, P.~Wuille, G.~Maxwell. Bulletproofs: short proofs for confidential transactions and more. IEEE S\&P 2018. Section and theorem numbers follow the authors' manuscript at \url{https://web.stanford.edu/~buenz/pubs/bulletproofs.pdf}.
 \bibitem{seedxor} Coinkite. Seed XOR: a simple way of securing seeds with your COLDCARD. \url{https://seedxor.com}.
 \bibitem{sec2} Certicom Research. SEC 2: Recommended elliptic curve domain parameters, v2.0. 2010.
@@ -704,8 +833,8 @@ claims.
 \bibitem{frost} C.~Komlo, I.~Goldberg. FROST: flexible round-optimized Schnorr threshold signatures. SAC 2020.
 \bibitem{lindell17} Y.~Lindell. Fast secure two-party ECDSA signing. CRYPTO 2017.
 \bibitem{cds94} R.~Cramer, I.~Damg{\aa}rd, B.~Schoenmakers. Proofs of partial knowledge and simplified design of witness hiding protocols. CRYPTO 1994.
-\bibitem{aab24} M.~A.~Aardal, D.~F.~Aranha, K.~Boudgoust, S.~Kolby, A.~Takahashi. Aggregating Falcon signatures with LaBRADOR. CRYPTO 2024, LNCS 14920, 71--106.
-\bibitem{vxsfull} S.~Hatzakis. Checks pass, recovery fails: recovery soundness for committed XOR key shares (extended version). v3.8.2, 2026. \url{https://github.com/hatgit/HatXOR/blob/paper-v3.8.2/paper/vxs_paper_v3_8_2_extended.pdf}.
+\bibitem{aab24} M.~A.~Aardal, D.~F.~Aranha, K.~Boudgoust, S.~Kolby, A.~Takahashi. Aggregating Falcon signatures with LaBRADOR. CRYPTO 2024, LNCS 14920, 71--106. Full version: IACR ePrint 2024/311, \url{https://eprint.iacr.org/2024/311}. Appendix and lemma numbers refer to the full version.
+\bibitem{vxsfull} S.~Hatzakis. Checks pass, recovery fails: recovery soundness for committed XOR key shares (extended version). v3.9, 2026. \url{https://github.com/hatgit/HatXOR/blob/paper-v3.9/paper/vxs_paper_v3_9_extended.pdf}.
 \bibitem{rfc9380} A.~Faz-Hern{\'a}ndez, S.~Scott, N.~Sullivan, R.~S.~Wahby, C.~A.~Wood. RFC 9380: Hashing to elliptic curves. 2023.
 \bibitem{shor97} P.~W.~Shor. Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer. SIAM Journal on Computing 26(5), 1997.
 \bibitem{feldman87} P.~Feldman. A practical scheme for non-interactive verifiable secret sharing. FOCS 1987.
