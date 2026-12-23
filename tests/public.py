@@ -57,8 +57,8 @@ def review_example():
 
 
 def paper():
-    for stem, archive in (('vxs_paper_v3_8', 'vxs_overleaf_v3_8.zip'),
-                          ('vxs_paper_v3_8_extended', 'vxs_overleaf_v3_8_extended.zip')):
+    for stem, archive in (('vxs_paper_v3_8_2', 'vxs_overleaf_v3_8_2.zip'),
+                          ('vxs_paper_v3_8_2_extended', 'vxs_overleaf_v3_8_2_extended.zip')):
         tex = (ROOT/f'paper/{stem}.tex').read_bytes()
         with ZipFile(ROOT/f'paper/{archive}') as z:
             if z.namelist() != ['main.tex'] or z.read('main.tex') != tex:

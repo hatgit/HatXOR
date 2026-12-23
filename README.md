@@ -62,10 +62,10 @@ This rebuilds v7 through 7.7.0 in a temporary folder, checks that both apps matc
 
 ## Paper
 
-Paper I, *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares* (v3.8), comes in two parts:
+Paper I, *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares* (v3.8.2), comes in two parts:
 
-- the **main paper** ([PDF](paper/vxs_paper_v3_8.pdf), [TeX](paper/vxs_paper_v3_8.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_8.zip)), with the definition of recovery soundness, the two attacks, the construction and its proofs;
-- the **extended version** ([PDF](paper/vxs_paper_v3_8_extended.pdf), [TeX](paper/vxs_paper_v3_8_extended.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_8_extended.zip)), which adds the sigma protocol, the mnemonic-entropy profile, several splits of one key, the witness-sharing view and the geometry of recovery pairs.
+- the **main paper** ([PDF](paper/vxs_paper_v3_8_2.pdf), [TeX](paper/vxs_paper_v3_8_2.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_8_2.zip)), with the definition of recovery soundness, the two attacks, the construction and its proofs;
+- the **extended version** ([PDF](paper/vxs_paper_v3_8_2_extended.pdf), [TeX](paper/vxs_paper_v3_8_2_extended.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_8_2_extended.zip)), which adds the sigma protocol, the mnemonic-entropy profile, several splits of one key, the witness-sharing view and the geometry of recovery pairs.
 
 Each `.tex` file is self-contained; upload its ZIP to Overleaf and compile with pdfLaTeX. Versions up to 3.7.3 were titled *Verifiable XOR Key Splitting*. Earlier drafts v3.7, v3.6.2 and v3.5.2, which the 7.7.0, 7.6.0 and 7.5.1 apps link to, stay in the same folder. The papers have not been peer reviewed.
 

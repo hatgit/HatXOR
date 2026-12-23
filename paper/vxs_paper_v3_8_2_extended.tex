@@ -1,4 +1,4 @@
-% Paper I, V3.8 extended version. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
+% Paper I, V3.8.2 extended version. Single-file manuscript. Compile with pdfLaTeX twice. Bibliography is inline.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
@@ -47,9 +47,9 @@ Earlier versions of this work (up to v3.7.3) circulated under the title
 \emph{Verifiable XOR Key Splitting: Public Verification, Private Receipts and
 the Geometry of Two-Share Recovery}. This extended version incorporates a
 formal treatment of recovery soundness. A shorter main paper with the same title,
-\url{https://github.com/hatgit/HatXOR/blob/paper-v3.8/paper/vxs_paper_v3_8.pdf},
+\url{https://github.com/hatgit/HatXOR/blob/paper-v3.8.2/paper/vxs_paper_v3_8_2.pdf},
 presents the core results.}\\[3pt]\small\href{mailto:shatzakis@gmail.com}{shatzakis@gmail.com}\\\small\url{https://stevenhatzakis.com}\quad\url{https://github.com/hatgit/HatXOR}}
-\date{Extended version, v3.8 \quad December 2026}
+\date{Extended version, v3.8.2 \quad December 2026}
 
 \begin{document}
 \maketitle
@@ -1127,12 +1127,10 @@ for the implemented sampler.
 \begin{theorem}[Recovery soundness]\label{thm:rs}
 Let $\mathcal A$ be a dealer that wins with probability $\epsilon$ and
 makes at most $h$ oracle queries, counting the $d=16$ queries needed to
-verify its record. Let $\mathrm{poly}$ be the polynomial in the
-definition of adaptive knowledge soundness~\cite[Section~2.2]{crss26}.
-There is an algorithm $\mathcal B$ that runs $\mathcal A$ at most
+verify its record. There is an algorithm $\mathcal B$ that runs $\mathcal A$ at most
 $\Ltree+h(\Ltree-1)$ times in expectation, plus polynomial work, such that
 \[
-\epsilon\le\kappa+\mathrm{poly}(\lambda)\cdot\Adv^{\rm gen}(\mathcal B).
+\epsilon\le\kappa+\Adv^{\rm gen}(\mathcal B).
 \]
 \end{theorem}
 \begin{proof}
@@ -1141,12 +1139,31 @@ can do since it holds $\widehat Q,s_1,s_2$ and the holder checks make no
 oracle queries, and output $\rho=(\mathsf{st},\pi)$ only if
 $\mathcal A$ wins; it records $(\widehat Q,s_1,s_2)$ on the side. Then
 $\mathcal A'$ is an $h$-query prover whose output verifies with
-probability $\epsilon$. Assume $\epsilon>\kappa$, since otherwise the bound is trivial. Corollary~\ref{cor:pss} gives an
-extractor that, with black-box access to $\mathcal A'$, outputs a witness
-for $\Rel_{\rm exact}\vee\Rel_{\rm gen}$ for the statement $\mathsf{st}$ with
-probability at least $(\epsilon-\kappa)/\mathrm{poly}(\lambda)$. Algorithm
-$\mathcal B$ runs this extractor, keeps the side output of a run of $\mathcal A'$ whose
-output has statement $\mathsf{st}$, and outputs a generator relation as follows. If the
+probability $\epsilon$. Assume $\epsilon>\kappa$, since otherwise the bound is trivial. The extractor behind
+Corollary~\ref{cor:pss} is that of Attema et al.~\cite{afk22} with predicate
+checks~\cite[Appendix~H.2]{aab24}, and its analysis applies unchanged to
+the failure densities used here~\cite[Remark~2]{crss26}.
+By~\cite[Lemma~H.5]{aab24}, with black-box access to $\mathcal A'$ it
+outputs an accepting tree with $\Phi=1$, and hence by
+Proposition~\ref{prop:pss} a witness for
+$\Rel_{\rm exact}\vee\Rel_{\rm gen}$ for the statement $\mathsf{st}$, with
+probability at least $\epsilon-(h+1)\sum_i\kappa_i(\sigma_i)$ for any
+admissible $\sigma_i$; the lemma's query count excludes verification, so
+it is at most $h$. Take $\sigma_i=1$ on rounds without predicates and
+$\sigma_i=2$ on folding rounds. Then $\kappa_i(1)=(k_i-1)/(n-1)$, and on a
+folding round, with $k_i=4$ and densities $(\ell-1)/(n-1)$,
+$\kappa_i(2)=\max\bigl(7,\tfrac87+\tfrac86\cdot2+\tfrac85\cdot3\bigr)/(n-1)<9/(n-1)$.
+Each is at most twice the corresponding summand $(k_i-1)/(n-1)$ or
+$6/(n-1)$ of Corollary~\ref{cor:pss}, so the probability is at least
+$\epsilon-\kappa$.
+By~\cite[Lemma~H.4]{aab24}, the statement and auxiliary output returned
+by the extractor equal those of its first run of $\mathcal A'$, and every
+transcript in the tree is for that statement, which is part of the first
+prover message~\cite[Appendix~H.2]{aab24}. Since $\mathcal A'$ outputs
+only on a win, when extraction succeeds that run is a win for
+$\mathcal A$ with statement $\mathsf{st}$, and its side output
+$(\widehat Q,s_1,s_2)$ is the auxiliary output. Algorithm $\mathcal B$
+runs the extractor and outputs a generator relation as follows. If the
 witness is in $\Rel_{\rm gen}$, it outputs it. Otherwise the witness is
 $(K,X,r_K,r_X,q)$ for $\Rel_{\rm exact}$, and holder~1's state gives a
 second opening $(w_1,r_1)$ of $C_K$. If
@@ -1157,12 +1174,13 @@ Then $w_1\xor w_2=K\xor X=q\in[1,n)$ and $qG=Q=\widehat Q$, since
 $\mathsf{Verify}$ compares $Q$ with $\widehat Q$. This contradicts the
 winning condition of that run, so this case does not occur.
 Hence $\mathcal B$ outputs a generator relation with probability at least
-$(\epsilon-\kappa)/\mathrm{poly}(\lambda)$.
+$\epsilon-\kappa$.
 \end{proof}
 
-The bound has the form of the knowledge-soundness definition. A sharper
-statement would follow from the success probability of the specific
-extractor behind~\cite[Theorem~1]{crss26}, which we do not derive here.
+Algorithm $\mathcal B$ runs in expected time. Stopping it after
+$2T_{\mathcal B}/(\epsilon-\kappa)$ steps, where $T_{\mathcal B}$ is its
+expected running time, gives by Markov's inequality a strict-time
+algorithm with advantage at least $(\epsilon-\kappa)/2$.
 
 The holders' range test is essential. A holder who skips it would accept
 the word $K+n$ when $K<\delta$, which is the residue gap of

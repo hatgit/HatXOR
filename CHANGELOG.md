@@ -1,5 +1,10 @@
 # Changelog
 
+## Paper I 3.8.2 · 22 December 2026
+
+- Theorem 9 (recovery soundness) now has a concrete bound, ε ≤ κ + Adv^gen(B), with no poly(λ) factor. The proof cites the published extractor analysis of Aardal et al. (CRYPTO 2024): Lemma H.5 for the success probability, checked round by round against the knowledge error of Corollary 8, and Lemma H.4 for keeping the holders' words as the extractor's auxiliary output for the same statement. It also cites Abe et al. Remark 2, which says the analysis carries over to their failure densities. A sentence gives the strict-time version, with advantage at least (ε−κ)/2.
+- Main and extended versions both change; nothing else in the paper, app or protocol does. 3.8.2 replaces 3.8 in `paper/`; 3.8 stays at the `paper-v3.8` tag.
+
 ## Paper I 3.8 · 22 December 2026
 
 - Paper I is retitled *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key Shares*. Versions up to 3.7.3 were titled *Verifiable XOR Key Splitting*; both new files say so.
