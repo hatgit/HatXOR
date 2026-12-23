@@ -5,6 +5,8 @@
 2. Require both shipped apps to match the rebuilt bytes and SHA256SUMS.
 3. Run the standard-library verifiers against the published test vectors.
 4. Require the Overleaf ZIP to contain exactly the published paper source.
+5. If Node.js is installed, check the browser port of the 255-bit profile
+   against the Python reference in both directions.
 """
 from hashlib import sha256
 from pathlib import Path
@@ -15,9 +17,9 @@ import tempfile
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-CHAIN = ('7', '7_1', '7_1_1', '7_1_2', '7_2', '7_2_1', '7_2_2', '7_3', '7_4', '7_5', '7_5_1', '7_5_2', '7_6', '7_7')
-SHIPPED = ('hatxor_v7_7.html', 'hatxor_verify_v7_7.html')
-SUMS = 'SHA256SUMS-7.7.0.txt'
+CHAIN = ('7', '7_1', '7_1_1', '7_1_2', '7_2', '7_2_1', '7_2_2', '7_3', '7_4', '7_5', '7_5_1', '7_5_2', '7_6', '7_7', '7_8')
+SHIPPED = ('hatxor_v7_8.html', 'hatxor_verify_v7_7.html')
+SUMS = 'SHA256SUMS-7.8.0.txt'
 VECTORS = ('tests/vectors.py', 'tests/exact_vectors.py', 'tests/exact_profile.py',
            'tests/exact_range.py', 'tests/legacy_window.py', 'tests/openings_v7_7.py',
            'tests/exact255_profile.py')
@@ -74,4 +76,8 @@ if __name__ == '__main__':
     review_example()
     paper()
     run(ROOT, sys.executable, '-B', 'hosting/check.py')
+    if shutil.which('node'):
+        run(ROOT, 'node', 'app/v7_8/exact255-test.cjs')
+    else:
+        print('SKIP app/v7_8/exact255-test.cjs needs Node.js', flush=True)
     print('PASS public release checks')

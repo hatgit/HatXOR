@@ -1,9 +1,10 @@
 """Independent verifier for the XOR Share Map zero-knowledge proofs.
 
 Plain Python integers and hashlib only; no code is shared with the web page.
-Checks the two legacy browser systems and a separate Python research profile.
+Checks the two legacy browser systems and the two exact research profiles.
 
-  vxs-bp-exact-1   exact scalar ranges and circuit-bound transcript (1,215 bytes)
+  vxs-bp-exact-1     exact scalar ranges and circuit-bound transcript (1,215 bytes)
+  vxs-bp-exact255-1  experimental: nonzero 255-bit shares, no range block (1,149 bytes)
 
   sigma-v2         bit commitments + CDS OR-proofs, compact Fiat-Shamir   (~121 KB)
   bulletproofs-v1  arithmetic circuit + inner-product argument            (~1.1 KB)
@@ -228,11 +229,14 @@ def verify(d, expected_key=None, expected_context=None):
     require(isinstance(d, dict), 'expected JSON object')
     require(d.get('curve') == 'secp256k1', 'expected secp256k1')
     system = d.get('system')
-    if system == 'vxs-bp-exact-1':
+    if system in ('vxs-bp-exact-1', 'vxs-bp-exact255-1'):
         if not __package__:
             from pathlib import Path
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from verifier.exact import verify as verify_exact
+        if system == 'vxs-bp-exact255-1':
+            from verifier.exact255 import verify as verify_exact
+        else:
+            from verifier.exact import verify as verify_exact
         return verify_exact(d,expected_key,expected_context)
     require(system in ('bulletproofs-v1', 'sigma-v2'), 'expected a proof, not a share bundle')
     ctx = d.get('ctx')

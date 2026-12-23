@@ -7,9 +7,9 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = 'hatxor_v7_7.html'
+APP = 'hatxor_v7_8.html'
 VERIFY = 'hatxor_verify_v7_7.html'
-SUMS = 'SHA256SUMS-7.7.0.txt'
+SUMS = 'SHA256SUMS-7.8.0.txt'
 
 
 def script_policy(html, classic=False):

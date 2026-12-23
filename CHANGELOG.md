@@ -1,5 +1,14 @@
 # Changelog
 
+## HatXOR 7.8.0 · 22 December 2026
+
+- The Classic lab adds a fourth proof system, **Exact words · 255-bit · experimental** (profile `vxs-bp-exact255-1`, Paper I v3.9, Section 6). Both shares are nonzero 255-bit words, so K ⊕ X < 2^255 < n with no range block: 768 active gates padded to 1,024, 1,149-byte proofs. **Exact words** stays the default.
+- Nothing changes silently. For shares drawn for a full-width profile, the proof panel offers **Split again with 255-bit shares**. For a key of 2^255 or more it offers **New key below 2^255** or **Use n − P** (same x-coordinate, public key −Q, recovered as n − (K ⊕ X)). With the profile selected, new demo keys are uniform on [1, (n−1)/2], and extra routes, changed copies and the secrecy example stay within 255-bit words. The Studio lists the profile too.
+- Holder checks for this profile accept only words in [1, 2^255). Export, import and the map kit accept `vxs-bp-exact255-1` records.
+- `verifier/check.py` verifies `vxs-bp-exact255-1` as well as `vxs-bp-exact-1`. `app/v7_8/exact255-test.cjs` checks the browser port against the Python reference in both directions, including negated-key holder checks and the lab's choices.
+- The lab's paper panel and links point to Paper I v3.9. Mnemonic proofs and HatXOR Verify 7.7 are unchanged.
+- In the proof panel, Verify, the two demos and Export are greyed out until a proof exists, with a line saying to build it first. They previously looked enabled and did nothing when clicked. A repeat Verify now shows how many times the proof has been checked. This applies to every proof system.
+
 ## Paper I 3.9 · 22 December 2026
 
 - New section: a 255-bit variant for scalar shares, suggested by poncho on Cryptography Stack Exchange. Both shares are 255-bit words, so their XOR is below n and the residue gap cannot occur. The canonical-range block becomes three nonzero gates: 768 active gates instead of 1,542, a padded circuit of 1,024 instead of 2,048, 1,149-byte proofs instead of 1,215, and roughly half the proving and verification time. Its knowledge error is below (h+1)·2^-243.6.

@@ -12,10 +12,10 @@ The app is a single self-contained HTML file. It runs offline, makes no network 
 
 ## Use it
 
-1. Download [`hatxor_v7_7.html`](hatxor_v7_7.html) and check its SHA-256 against [`SHA256SUMS-7.7.0.txt`](SHA256SUMS-7.7.0.txt):
-   - macOS: `shasum -a 256 hatxor_v7_7.html`
-   - Linux: `sha256sum hatxor_v7_7.html`
-   - Windows (PowerShell): `Get-FileHash .\hatxor_v7_7.html -Algorithm SHA256`
+1. Download [`hatxor_v7_8.html`](hatxor_v7_8.html) and check its SHA-256 against [`SHA256SUMS-7.8.0.txt`](SHA256SUMS-7.8.0.txt):
+   - macOS: `shasum -a 256 hatxor_v7_8.html`
+   - Linux: `sha256sum hatxor_v7_8.html`
+   - Windows (PowerShell): `Get-FileHash .\hatxor_v7_8.html -Algorithm SHA256`
 2. Open the file in a current browser. Start on **Home**.
 
 [`hatxor_verify_v7_7.html`](hatxor_verify_v7_7.html) is a smaller standalone verifier. It checks public proofs, and a holder checks a 7.7 card with the words alone. Proofs from 7.6 still verify, and their holder check also needs the old private check file.
@@ -42,6 +42,7 @@ python3 -B tests/exact_vectors.py    # Exact profile: generator digest, public f
 python3 -B tests/exact_profile.py    # Fresh Exact proofs and private receipt checks
 python3 -B tests/exact_range.py      # Canonical word constraints and boundary cases
 python3 -B tests/exact255_profile.py # Experimental 255-bit profile (Paper I v3.9, Section 6)
+node app/v7_8/exact255-test.cjs      # Browser port of that profile against the Python reference (Node.js)
 python3 -B tests/legacy_window.py    # Exact-word window check for the original formats
 python3 -B verifier/check.py test_vectors/bp.json --context 'route 1'
 python3 -B examples/review_backup.py # Reviewer example with an inventory file
@@ -57,7 +58,7 @@ Each release is built by patching the previous one, starting from the frozen `xo
 python3 -B tests/public.py
 ```
 
-This rebuilds v7 through 7.7.0 in a temporary folder, checks that both apps match `SHA256SUMS-7.7.0.txt` byte for byte, and runs the test vectors. It needs Python 3 only.
+This rebuilds v7 through 7.8.0 in a temporary folder, checks that both apps match `SHA256SUMS-7.8.0.txt` byte for byte, and runs the test vectors. It needs Python 3 only, and also runs the browser-port test when Node.js is installed.
 
 `hosting/` contains the static site used for the online copy, with a strict Content-Security-Policy that blocks all network access.
 
@@ -68,7 +69,7 @@ Paper I, *Checks Pass, Recovery Fails: Recovery Soundness for Committed XOR Key 
 - the **main paper** ([PDF](paper/vxs_paper_v3_9.pdf), [TeX](paper/vxs_paper_v3_9.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_9.zip)), with the definition of recovery soundness, the two attacks, the construction and its proofs;
 - the **extended version** ([PDF](paper/vxs_paper_v3_9_extended.pdf), [TeX](paper/vxs_paper_v3_9_extended.tex), [Overleaf ZIP](paper/vxs_overleaf_v3_9_extended.zip)), which adds the sigma protocol, the mnemonic-entropy profile, several splits of one key, the witness-sharing view and the geometry of recovery pairs.
 
-Each `.tex` file is self-contained; upload its ZIP to Overleaf and compile with pdfLaTeX. Versions up to 3.7.3 were titled *Verifiable XOR Key Splitting*. Earlier drafts v3.7, v3.6.2 and v3.5.2, which the 7.7.0, 7.6.0 and 7.5.1 apps link to, stay in the same folder. The papers have not been peer reviewed.
+Each `.tex` file is self-contained; upload its ZIP to Overleaf and compile with pdfLaTeX. Versions up to 3.7.3 were titled *Verifiable XOR Key Splitting*. HatXOR 7.8.0 links to v3.9. Earlier drafts v3.7, v3.6.2 and v3.5.2, which the 7.7.0, 7.6.0 and 7.5.1 apps link to, stay in the same folder. The papers have not been peer reviewed.
 
 ## Licence
 
