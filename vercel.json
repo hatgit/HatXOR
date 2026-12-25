@@ -67,12 +67,26 @@
           "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'sha256-o0PRLlya4wtaEnlRq81j57JKQjFv52Fecb/AvuUHuOM='; img-src blob:"
         }
       ]
+    },
+    {
+      "source": "/hatxor_journeys_prototype.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src-attr 'none'; script-src 'sha256-OpyCqtieRO3tzFZZ30YkywxCCD0HDpJ4t/Ec7aEG88A='; img-src data:"
+        }
+      ]
     }
   ],
   "redirects": [
     {
       "source": "/verify",
       "destination": "/hatxor_verify_v7_7.html",
+      "permanent": false
+    },
+    {
+      "source": "/journeys",
+      "destination": "/hatxor_journeys_prototype.html",
       "permanent": false
     }
   ],

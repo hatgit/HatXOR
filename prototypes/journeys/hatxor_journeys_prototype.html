@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>HatXOR · Guided journeys (prototype)</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f5f7f5;--card:#fff;--ink:#14252b;--muted:#53646a;--line:#d2ddd7;--soft:#eef3f0;--accent:#006852;--on:#fff;--mint:#e2f3eb;--warn:#6f4100;--warnbg:#fff4e0;--warnline:#d99a3c;--err:#9f2d1e;--errbg:#fdecea;--ok:#0b6152;--ring:#0a8f6f;--one:#0b6b56;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1115;--card:#131c22;--ink:#ecf4f8;--muted:#9fb1b8;--line:#2a3a43;--soft:#18242b;--accent:#78e7c7;--on:#04241c;--mint:#123229;--warn:#ffd08f;--warnbg:#2e220f;--warnline:#a8742b;--err:#ff9d90;--errbg:#3a1a16;--ok:#7ce1c8;--ring:#78e7c7;--one:#5fd3b2;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1115;--card:#131c22;--ink:#ecf4f8;--muted:#9fb1b8;--line:#2a3a43;--soft:#18242b;--accent:#78e7c7;--on:#04241c;--mint:#123229;--warn:#ffd08f;--warnbg:#2e220f;--warnline:#a8742b;--err:#ff9d90;--errbg:#3a1a16;--ok:#7ce1c8;--ring:#78e7c7;--one:#5fd3b2;color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--card);padding:8px 12px;border-radius:8px;z-index:50}
+.skip:focus{top:8px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 20px;flex-wrap:wrap}
+.brand{all:unset;cursor:pointer;font-weight:750;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;padding:6px 2px;border-radius:6px}
+.brand:focus-visible{outline:3px solid var(--ring)}
+.tag{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted);background:var(--soft);cursor:pointer}
+nav.main{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+nav.main::-webkit-scrollbar{display:none}
+nav.main button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;white-space:nowrap;color:var(--muted);font-weight:550}
+nav.main button:hover{background:var(--soft);color:var(--ink)}
+nav.main button[aria-current=page]{color:var(--ink);background:var(--mint);box-shadow:inset 0 -2px 0 var(--accent)}
+nav.main button:focus-visible{outline:3px solid var(--ring)}
+.tools{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--soft)}
+.seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:8px;font-size:14px;color:var(--muted);font-weight:550}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:focus-visible{outline:3px solid var(--ring)}
+.clearbtn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid var(--line);font-size:14px;font-weight:550}
+.clearbtn:hover{border-color:var(--err);color:var(--err)}
+.clearbtn:focus-visible{outline:3px solid var(--ring)}
+.btn.danger{background:var(--err);border-color:var(--err);color:var(--card)}
+.btn.danger:hover{filter:brightness(1.08)}
+.more{position:relative}
+.more>summary{list-style:none;cursor:pointer;padding:7px 11px;border-radius:9px;border:1px solid var(--line);font-size:14px;font-weight:550}
+.more>summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);min-width:250px;padding:6px;z-index:30}
+.menu a,.menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.menu a:hover,.menu button:hover{background:var(--soft)}
+.menu a:focus-visible,.menu button:focus-visible{outline:3px solid var(--ring)}
+.menu small{display:block;color:var(--muted)}
+.banner{background:var(--warnbg);color:var(--warn);border-top:1px solid var(--line);font-size:14px;text-align:center;padding:6px 16px}
+.banner b{font-weight:700}
+
+/* layout */
+.layout{max-width:1200px;margin:0 auto;padding:24px 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+main{min-width:0;outline:none}
+h2.h{font-size:28px;line-height:1.2;letter-spacing:-.015em;margin:4px 0 8px;outline:none}
+h3{font-size:18px;margin:0 0 6px}
+.lead{color:var(--muted);font-size:17px;margin:0 0 20px;max-width:62ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.kicker{font-size:13px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:11px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink);line-height:1.2;text-align:center}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.7;cursor:progress}
+.btn.next{border-color:var(--accent);color:var(--accent);width:100%;justify-content:space-between;text-align:left}
+.nudge{animation:nudge 1.1s ease-out 2}
+@keyframes nudge{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@media (prefers-reduced-motion:reduce){.nudge{animation:none;outline:3px solid var(--ring);outline-offset:3px}*{transition:none!important}}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.foot .btn.primary{margin-left:auto}
+.link{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-weight:550}
+.link:focus-visible{outline:3px solid var(--ring);border-radius:4px}
+
+/* stepper */
+.rail{list-style:none;margin:0 0 22px;padding:0;display:flex;gap:6px;counter-reset:s}
+.rail li{flex:1;min-width:0}
+.rail button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px 10px;border-bottom:3px solid var(--line);color:var(--muted);font-size:14px;font-weight:600}
+.rail button:focus-visible{outline:3px solid var(--ring);border-radius:6px}
+.rail .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:13px;background:var(--card)}
+.rail .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail .done button{border-color:var(--accent);color:var(--ink)}
+.rail .done .num{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.rail .cur button{border-color:var(--accent);color:var(--ink)}
+.rail .cur .num{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--mint)}
+.rail .skip .num{border-style:dashed}
+.rail .done.cur .num{color:var(--on);background:var(--accent)}
+.rail [aria-disabled=true]{opacity:.5;cursor:not-allowed}
+
+/* choices */
+fieldset.choice{border:0;margin:0 0 18px;padding:0}
+fieldset.choice legend{font-weight:700;margin-bottom:8px;padding:0}
+.opts{display:grid;gap:10px}
+.opts.two{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.opt{position:relative;display:block;border:1.5px solid var(--line);border-radius:13px;padding:14px 16px 14px 46px;background:var(--card);cursor:pointer}
+.opt input{position:absolute;left:16px;top:17px;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.opt b{display:block}
+.opt .d{display:block;color:var(--muted);font-size:15px}
+.opt:has(input:checked){border-color:var(--accent);background:var(--mint)}
+.opt:has(input:focus-visible){outline:3px solid var(--ring);outline-offset:2px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--accent);color:var(--on);margin-left:6px;vertical-align:2px}
+.badge.exp{background:var(--warnbg);color:var(--warn);border:1px solid var(--warnline)}
+.badge.sim{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.chips{display:inline-flex;gap:6px}
+.chips label{border:1.5px solid var(--line);border-radius:10px;padding:7px 16px;cursor:pointer;font-weight:600;background:var(--card)}
+.chips label:has(input:checked){border-color:var(--accent);background:var(--mint)}
+.chips label:has(input:focus-visible){outline:3px solid var(--ring)}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+
+/* decision list */
+.decide{display:grid;gap:10px;margin:8px 0 0}
+.decide .btn{justify-content:flex-start;text-align:left;width:100%;padding:14px 16px;flex-wrap:wrap;row-gap:2px}
+.decide .btn .d{flex-basis:100%;font-weight:450;font-size:15px;opacity:.85}
+.decide .btn:not(.primary) .d{color:var(--muted);opacity:1}
+
+/* notes */
+.caution{border:1px solid var(--warnline);background:var(--warnbg);color:var(--ink);border-radius:13px;padding:14px 16px;margin:0 0 14px}
+.caution b.t{color:var(--warn)}
+.info{border:1px solid var(--line);background:var(--soft);border-radius:13px;padding:14px 16px;margin:0 0 14px}
+.result{border-radius:16px;padding:18px 20px;margin:16px 0;border:1.5px solid}
+.result.ok{border-color:var(--ok);background:var(--mint)}
+.result.bad{border-color:var(--err);background:var(--errbg)}
+.result .big{display:flex;gap:12px;align-items:flex-start;font-size:20px;font-weight:700;line-height:1.3}
+.result .ico{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--card)}
+.result.ok .ico{background:var(--ok)}
+.result.bad .ico{background:var(--err)}
+.result p{margin:8px 0 0}
+.pv{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.pv>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.pv h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.pv .yes h4{color:var(--ok)}
+.pv .no h4{color:var(--err)}
+.pv ul{margin:0;padding-left:18px}
+.stages{list-style:none;padding:0;margin:12px 0 0}
+.stages li{padding:4px 0;color:var(--muted)}
+.stages li.on{color:var(--ink);font-weight:600}
+.stages li.ok{color:var(--ok)}
+
+/* words and cards */
+ol.words{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ol.words.w24{grid-template-columns:repeat(4,minmax(0,1fr))}
+ol.words li{display:flex;gap:8px;align-items:baseline;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--card);font-family:var(--mono);font-size:15px;min-width:0}
+ol.words .n{color:var(--muted);font-size:12px;min-width:1.6em;text-align:right}
+ol.words .w{overflow-wrap:anywhere}
+ol.words.hex li{justify-content:center}
+.cardbox{border:1.5px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;background:var(--card)}
+.cardbox.open{border-color:var(--accent)}
+.cardbox .head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.state{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.state.saved{border-color:var(--ok);color:var(--ok);background:var(--mint)}
+.eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center;margin:6px 0 8px}
+.eq .tile{border:1.5px solid var(--line);border-radius:13px;padding:12px;text-align:center;background:var(--card)}
+.eq .tile b{display:block}
+.eq .tile span{font-family:var(--mono);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.eq .op{font-size:24px;color:var(--muted);font-weight:700}
+.mono{font-family:var(--mono);font-size:13.5px;overflow-wrap:anywhere}
+details.adv{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:14px 0 0}
+details.adv>summary{cursor:pointer;font-weight:600;color:var(--muted)}
+details.adv dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:10px 0 0}
+details.adv dt{color:var(--muted);font-size:14px}
+details.adv dd{margin:0}
+
+/* fields */
+.field{margin:0 0 16px}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+.field textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-family:var(--mono);font-size:15px;resize:vertical;field-sizing:content;max-height:240px}
+.field textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--mint)}
+.field.has-err textarea{border-color:var(--err)}
+.hint{color:var(--muted);font-size:14px;margin-top:4px}
+.err{color:var(--err);font-size:15px;margin-top:6px;font-weight:550}
+.sug{all:unset;cursor:pointer;font-family:var(--mono);border:1px solid var(--err);border-radius:7px;padding:0 6px;color:var(--err)}
+.sug:focus-visible{outline:3px solid var(--ring)}
+.under{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:14px}
+
+/* home */
+.doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.door{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--line);border-radius:18px;padding:22px;background:var(--card);min-height:170px;position:relative}
+.door:hover{border-color:var(--accent)}
+.door:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.door .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--soft);font-size:22px;font-weight:700;color:var(--accent)}
+.door b{font-size:19px}
+.door .dd{color:var(--muted)}
+.door small{margin-top:auto;color:var(--muted);font-weight:600}
+.door.primary{border-color:var(--accent);box-shadow:0 0 0 3px var(--mint)}
+.door.primary .ic{background:var(--accent);color:var(--on)}
+.door .badge{position:absolute;top:18px;right:18px}
+.resume{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid var(--accent);background:var(--mint);border-radius:16px;padding:16px 18px;margin:0 0 18px}
+
+/* bit map */
+.tour{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.grids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gbox{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);transition:opacity .25s}
+.gbox.dim{opacity:.18}
+.gbox h4{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.bits{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+.bit{aspect-ratio:1;border-radius:3px;border:1px solid var(--line);background:var(--card);min-width:0;padding:0}
+.bit.one{background:var(--one);border-color:var(--one)}
+.bit.diff{outline:2px solid var(--err);outline-offset:-1px}
+.bit.hl{box-shadow:0 0 0 2px var(--ring);z-index:1;position:relative}
+button.bit{cursor:pointer}
+.bitinfo{font-family:var(--mono);font-size:14px;min-height:1.6em;margin:10px 0 0;color:var(--muted)}
+
+/* guide */
+aside.guide{position:sticky;top:120px}
+.gpanel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.gtoggle{display:none}
+.gsteps{list-style:none;padding:0;margin:10px 0 14px}
+.gsteps li{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:15px;color:var(--muted)}
+.gsteps .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:2px solid var(--line);font-weight:700}
+.gsteps .done{color:var(--ink)}
+.gsteps .done .ic{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.gsteps .cur{color:var(--ink);font-weight:700}
+.gsteps .cur .ic{border-color:var(--accent);color:var(--accent)}
+.gsteps .skip .ic{border-style:dashed}
+.gsteps .done.cur .ic{color:var(--on)}
+.gsteps button{all:unset;cursor:pointer;border-radius:4px}
+.gsteps button:hover{text-decoration:underline}
+.gsteps button:focus-visible{outline:3px solid var(--ring)}
+.gabout{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:15px}
+.gabout h3{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.gabout p{margin:6px 0 0}
+.gback{display:block;margin:0 0 12px}
+
+/* terms */
+.term{all:unset;cursor:help;border-bottom:1.5px dotted currentColor}
+.term:focus-visible{outline:3px solid var(--ring);border-radius:3px}
+#pop{position:absolute;z-index:60;max-width:300px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:10px;font-size:14.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#pop b{display:block;margin-bottom:2px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:70;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(90vw,520px);text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin-top:0}
+#printcard{display:none}
+
+@media (max-width:960px){
+ .layout{grid-template-columns:minmax(0,1fr);padding:18px 16px 140px}
+ aside.guide{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:25;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+ .gpanel{border-radius:16px;box-shadow:0 -6px 24px rgba(0,0,0,.16);padding:10px 12px}
+ .gtoggle{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:6px 4px;font-weight:650}
+ .gtoggle:focus-visible{outline:3px solid var(--ring);border-radius:8px}
+ .gt{display:flex;flex-direction:column;min-width:0}
+ .gt .kicker{font-size:11.5px}
+ .gn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .gbody{display:none;max-height:58vh;overflow:auto;padding-top:6px}
+ .gpanel.open .gbody{display:block}
+ #toast{bottom:110px}
+}
+@media (max-width:640px){
+ h2.h{font-size:24px}
+ .top{position:static}
+ .bar{padding:6px 12px 0;gap:4px 8px}
+ .tag,.banner .long,.clearbtn .cl{display:none}
+ .clearbtn{padding:7px 9px}
+ nav.main{order:3;flex-basis:100%;margin:0 -4px}
+ nav.main button{padding:9px 9px}
+ .tools{margin-left:auto;gap:6px}
+ .seg button{padding:5px 9px}
+ .gbody>.gintro{display:none}
+ .doors{grid-template-columns:minmax(0,1fr)}
+ .door{min-height:0;padding:18px}
+ .rail .lbl{display:none}
+ .rail .cur .lbl{display:block}
+ .rail .cur{flex:3}
+ ol.words,ol.words.w24{grid-template-columns:repeat(2,minmax(0,1fr))}
+ ol.words.hex{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .pv{grid-template-columns:minmax(0,1fr)}
+ .grids{grid-template-columns:minmax(0,1fr)}
+ .eq{grid-template-columns:minmax(0,1fr)}
+ .eq .op{text-align:center}
+ .panel{padding:16px}
+ .foot .btn{flex:1 1 100%}
+ .foot .btn.primary{order:-1}
+}
+@media print{
+ body.printing>*:not(#printcard){display:none!important}
+ body.printing #printcard{display:block!important;font:14pt/1.5 Georgia,serif;color:#000}
+ #printcard ol{columns:3;font-family:Menlo,monospace}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+ <div class="bar">
+  <button type="button" class="brand" data-act="nav:home" aria-label="HatXOR home">HatXOR</button>
+  <button type="button" class="tag" data-act="about" title="What is real and what is simulated">Prototype</button>
+  <nav class="main" id="nav" aria-label="Main"></nav>
+  <div class="tools">
+   <div class="seg" role="group" aria-label="Detail level" id="modes"></div>
+   <button type="button" class="clearbtn" data-act="clear" aria-label="Clear and reset practice data" title="Clear and reset practice data"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.2 5.5l.8 11h8l.8-11M8.4 8.5v5.5M11.6 8.5v5.5"/></svg><span class="cl">Clear / reset</span></button>
+   <details class="more" id="more"><summary>More</summary>
+    <div class="menu">
+     <a href="../../hatxor_v7_8.html" target="_blank" rel="noopener noreferrer">Full workspace ↗<small>Every map, chip and panel of HatXOR 7.8.0</small></a>
+     <button type="button" data-act="theme">Switch light or dark</button>
+     <button type="button" data-act="about">About this prototype</button>
+    </div>
+   </details>
+  </div>
+ </div>
+ <div class="banner" role="note"><b>Practice only.</b> Never type real wallet words or keys.<span class="long"> Nothing is saved: closing this tab clears everything.</span></div>
+</header>
+<div class="layout">
+ <main id="main" tabindex="-1"></main>
+ <aside class="guide" id="guide" aria-label="Your progress"></aside>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="pop" role="tooltip" hidden></div>
+<div id="printcard"></div>
+<dialog id="cleardlg" aria-labelledby="clearh" aria-describedby="cleard">
+ <h2 id="clearh">Clear and reset this practice session?</h2>
+ <p id="cleard">This removes every practice secret, card, proof, check and typed entry from this tab. Files and printouts you saved stay where they are, so delete those yourself.</p>
+ <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="clear-cancel" autofocus>Cancel</button><button type="button" class="btn danger" data-act="clear-confirm">Clear and reset</button></div>
+</dialog>
+<dialog id="aboutdlg" aria-labelledby="abouth">
+ <h2 id="abouth">About this prototype</h2>
+ <p>This is a design prototype of guided journeys for HatXOR. It runs entirely in this tab, with no network, cookies or storage.</p>
+ <p><b>Real:</b> random practice secrets from your device’s generator, BIP39 words and checksums, the XOR split, card checks and recovery.</p>
+ <p><b>Simulated:</b> building and checking the public proof. The steps, wording and sizes match HatXOR 7.8.0, but no proof is computed. Use the full workspace for real proofs.</p>
+ <p class="muted small">Unaudited. Educational use only.</p>
+ <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="about-close">Close</button></div>
+</dialog>
+<script>
+'use strict';
+const WORDS = ["abandon","ability","able","about","above","absent","absorb","abstract","absurd","abuse","access","accident","account","accuse","achieve","acid","acoustic","acquire","across","act","action","actor","actress","actual","adapt","add","addict","address","adjust","admit","adult","advance","advice","aerobic","affair","afford","afraid","again","age","agent","agree","ahead","aim","air","airport","aisle","alarm","album","alcohol","alert","alien","all","alley","allow","almost","alone","alpha","already","also","alter","always","amateur","amazing","among","amount","amused","analyst","anchor","ancient","anger","angle","angry","animal","ankle","announce","annual","another","answer","antenna","antique","anxiety","any","apart","apology","appear","apple","approve","april","arch","arctic","area","arena","argue","arm","armed","armor","army","around","arrange","arrest","arrive","arrow","art","artefact","artist","artwork","ask","aspect","assault","asset","assist","assume","asthma","athlete","atom","attack","attend","attitude","attract","auction","audit","august","aunt","author","auto","autumn","average","avocado","avoid","awake","aware","away","awesome","awful","awkward","axis","baby","bachelor","bacon","badge","bag","balance","balcony","ball","bamboo","banana","banner","bar","barely","bargain","barrel","base","basic","basket","battle","beach","bean","beauty","because","become","beef","before","begin","behave","behind","believe","below","belt","bench","benefit","best","betray","better","between","beyond","bicycle","bid","bike","bind","biology","bird","birth","bitter","black","blade","blame","blanket","blast","bleak","bless","blind","blood","blossom","blouse","blue","blur","blush","board","boat","body","boil","bomb","bone","bonus","book","boost","border","boring","borrow","boss","bottom","bounce","box","boy","bracket","brain","brand","brass","brave","bread","breeze","brick","bridge","brief","bright","bring","brisk","broccoli","broken","bronze","broom","brother","brown","brush","bubble","buddy","budget","buffalo","build","bulb","bulk","bullet","bundle","bunker","burden","burger","burst","bus","business","busy","butter","buyer","buzz","cabbage","cabin","cable","cactus","cage","cake","call","calm","camera","camp","can","canal","cancel","candy","cannon","canoe","canvas","canyon","capable","capital","captain","car","carbon","card","cargo","carpet","carry","cart","case","cash","casino","castle","casual","cat","catalog","catch","category","cattle","caught","cause","caution","cave","ceiling","celery","cement","census","century","cereal","certain","chair","chalk","champion","change","chaos","chapter","charge","chase","chat","cheap","check","cheese","chef","cherry","chest","chicken","chief","child","chimney","choice","choose","chronic","chuckle","chunk","churn","cigar","cinnamon","circle","citizen","city","civil","claim","clap","clarify","claw","clay","clean","clerk","clever","click","client","cliff","climb","clinic","clip","clock","clog","close","cloth","cloud","clown","club","clump","cluster","clutch","coach","coast","coconut","code","coffee","coil","coin","collect","color","column","combine","come","comfort","comic","common","company","concert","conduct","confirm","congress","connect","consider","control","convince","cook","cool","copper","copy","coral","core","corn","correct","cost","cotton","couch","country","couple","course","cousin","cover","coyote","crack","cradle","craft","cram","crane","crash","crater","crawl","crazy","cream","credit","creek","crew","cricket","crime","crisp","critic","crop","cross","crouch","crowd","crucial","cruel","cruise","crumble","crunch","crush","cry","crystal","cube","culture","cup","cupboard","curious","current","curtain","curve","cushion","custom","cute","cycle","dad","damage","damp","dance","danger","daring","dash","daughter","dawn","day","deal","debate","debris","decade","december","decide","decline","decorate","decrease","deer","defense","define","defy","degree","delay","deliver","demand","demise","denial","dentist","deny","depart","depend","deposit","depth","deputy","derive","describe","desert","design","desk","despair","destroy","detail","detect","develop","device","devote","diagram","dial","diamond","diary","dice","diesel","diet","differ","digital","dignity","dilemma","dinner","dinosaur","direct","dirt","disagree","discover","disease","dish","dismiss","disorder","display","distance","divert","divide","divorce","dizzy","doctor","document","dog","doll","dolphin","domain","donate","donkey","donor","door","dose","double","dove","draft","dragon","drama","drastic","draw","dream","dress","drift","drill","drink","drip","drive","drop","drum","dry","duck","dumb","dune","during","dust","dutch","duty","dwarf","dynamic","eager","eagle","early","earn","earth","easily","east","easy","echo","ecology","economy","edge","edit","educate","effort","egg","eight","either","elbow","elder","electric","elegant","element","elephant","elevator","elite","else","embark","embody","embrace","emerge","emotion","employ","empower","empty","enable","enact","end","endless","endorse","enemy","energy","enforce","engage","engine","enhance","enjoy","enlist","enough","enrich","enroll","ensure","enter","entire","entry","envelope","episode","equal","equip","era","erase","erode","erosion","error","erupt","escape","essay","essence","estate","eternal","ethics","evidence","evil","evoke","evolve","exact","example","excess","exchange","excite","exclude","excuse","execute","exercise","exhaust","exhibit","exile","exist","exit","exotic","expand","expect","expire","explain","expose","express","extend","extra","eye","eyebrow","fabric","face","faculty","fade","faint","faith","fall","false","fame","family","famous","fan","fancy","fantasy","farm","fashion","fat","fatal","father","fatigue","fault","favorite","feature","february","federal","fee","feed","feel","female","fence","festival","fetch","fever","few","fiber","fiction","field","figure","file","film","filter","final","find","fine","finger","finish","fire","firm","first","fiscal","fish","fit","fitness","fix","flag","flame","flash","flat","flavor","flee","flight","flip","float","flock","floor","flower","fluid","flush","fly","foam","focus","fog","foil","fold","follow","food","foot","force","forest","forget","fork","fortune","forum","forward","fossil","foster","found","fox","fragile","frame","frequent","fresh","friend","fringe","frog","front","frost","frown","frozen","fruit","fuel","fun","funny","furnace","fury","future","gadget","gain","galaxy","gallery","game","gap","garage","garbage","garden","garlic","garment","gas","gasp","gate","gather","gauge","gaze","general","genius","genre","gentle","genuine","gesture","ghost","giant","gift","giggle","ginger","giraffe","girl","give","glad","glance","glare","glass","glide","glimpse","globe","gloom","glory","glove","glow","glue","goat","goddess","gold","good","goose","gorilla","gospel","gossip","govern","gown","grab","grace","grain","grant","grape","grass","gravity","great","green","grid","grief","grit","grocery","group","grow","grunt","guard","guess","guide","guilt","guitar","gun","gym","habit","hair","half","hammer","hamster","hand","happy","harbor","hard","harsh","harvest","hat","have","hawk","hazard","head","health","heart","heavy","hedgehog","height","hello","helmet","help","hen","hero","hidden","high","hill","hint","hip","hire","history","hobby","hockey","hold","hole","holiday","hollow","home","honey","hood","hope","horn","horror","horse","hospital","host","hotel","hour","hover","hub","huge","human","humble","humor","hundred","hungry","hunt","hurdle","hurry","hurt","husband","hybrid","ice","icon","idea","identify","idle","ignore","ill","illegal","illness","image","imitate","immense","immune","impact","impose","improve","impulse","inch","include","income","increase","index","indicate","indoor","industry","infant","inflict","inform","inhale","inherit","initial","inject","injury","inmate","inner","innocent","input","inquiry","insane","insect","inside","inspire","install","intact","interest","into","invest","invite","involve","iron","island","isolate","issue","item","ivory","jacket","jaguar","jar","jazz","jealous","jeans","jelly","jewel","job","join","joke","journey","joy","judge","juice","jump","jungle","junior","junk","just","kangaroo","keen","keep","ketchup","key","kick","kid","kidney","kind","kingdom","kiss","kit","kitchen","kite","kitten","kiwi","knee","knife","knock","know","lab","label","labor","ladder","lady","lake","lamp","language","laptop","large","later","latin","laugh","laundry","lava","law","lawn","lawsuit","layer","lazy","leader","leaf","learn","leave","lecture","left","leg","legal","legend","leisure","lemon","lend","length","lens","leopard","lesson","letter","level","liar","liberty","library","license","life","lift","light","like","limb","limit","link","lion","liquid","list","little","live","lizard","load","loan","lobster","local","lock","logic","lonely","long","loop","lottery","loud","lounge","love","loyal","lucky","luggage","lumber","lunar","lunch","luxury","lyrics","machine","mad","magic","magnet","maid","mail","main","major","make","mammal","man","manage","mandate","mango","mansion","manual","maple","marble","march","margin","marine","market","marriage","mask","mass","master","match","material","math","matrix","matter","maximum","maze","meadow","mean","measure","meat","mechanic","medal","media","melody","melt","member","memory","mention","menu","mercy","merge","merit","merry","mesh","message","metal","method","middle","midnight","milk","million","mimic","mind","minimum","minor","minute","miracle","mirror","misery","miss","mistake","mix","mixed","mixture","mobile","model","modify","mom","moment","monitor","monkey","monster","month","moon","moral","more","morning","mosquito","mother","motion","motor","mountain","mouse","move","movie","much","muffin","mule","multiply","muscle","museum","mushroom","music","must","mutual","myself","mystery","myth","naive","name","napkin","narrow","nasty","nation","nature","near","neck","need","negative","neglect","neither","nephew","nerve","nest","net","network","neutral","never","news","next","nice","night","noble","noise","nominee","noodle","normal","north","nose","notable","note","nothing","notice","novel","now","nuclear","number","nurse","nut","oak","obey","object","oblige","obscure","observe","obtain","obvious","occur","ocean","october","odor","off","offer","office","often","oil","okay","old","olive","olympic","omit","once","one","onion","online","only","open","opera","opinion","oppose","option","orange","orbit","orchard","order","ordinary","organ","orient","original","orphan","ostrich","other","outdoor","outer","output","outside","oval","oven","over","own","owner","oxygen","oyster","ozone","pact","paddle","page","pair","palace","palm","panda","panel","panic","panther","paper","parade","parent","park","parrot","party","pass","patch","path","patient","patrol","pattern","pause","pave","payment","peace","peanut","pear","peasant","pelican","pen","penalty","pencil","people","pepper","perfect","permit","person","pet","phone","photo","phrase","physical","piano","picnic","picture","piece","pig","pigeon","pill","pilot","pink","pioneer","pipe","pistol","pitch","pizza","place","planet","plastic","plate","play","please","pledge","pluck","plug","plunge","poem","poet","point","polar","pole","police","pond","pony","pool","popular","portion","position","possible","post","potato","pottery","poverty","powder","power","practice","praise","predict","prefer","prepare","present","pretty","prevent","price","pride","primary","print","priority","prison","private","prize","problem","process","produce","profit","program","project","promote","proof","property","prosper","protect","proud","provide","public","pudding","pull","pulp","pulse","pumpkin","punch","pupil","puppy","purchase","purity","purpose","purse","push","put","puzzle","pyramid","quality","quantum","quarter","question","quick","quit","quiz","quote","rabbit","raccoon","race","rack","radar","radio","rail","rain","raise","rally","ramp","ranch","random","range","rapid","rare","rate","rather","raven","raw","razor","ready","real","reason","rebel","rebuild","recall","receive","recipe","record","recycle","reduce","reflect","reform","refuse","region","regret","regular","reject","relax","release","relief","rely","remain","remember","remind","remove","render","renew","rent","reopen","repair","repeat","replace","report","require","rescue","resemble","resist","resource","response","result","retire","retreat","return","reunion","reveal","review","reward","rhythm","rib","ribbon","rice","rich","ride","ridge","rifle","right","rigid","ring","riot","ripple","risk","ritual","rival","river","road","roast","robot","robust","rocket","romance","roof","rookie","room","rose","rotate","rough","round","route","royal","rubber","rude","rug","rule","run","runway","rural","sad","saddle","sadness","safe","sail","salad","salmon","salon","salt","salute","same","sample","sand","satisfy","satoshi","sauce","sausage","save","say","scale","scan","scare","scatter","scene","scheme","school","science","scissors","scorpion","scout","scrap","screen","script","scrub","sea","search","season","seat","second","secret","section","security","seed","seek","segment","select","sell","seminar","senior","sense","sentence","series","service","session","settle","setup","seven","shadow","shaft","shallow","share","shed","shell","sheriff","shield","shift","shine","ship","shiver","shock","shoe","shoot","shop","short","shoulder","shove","shrimp","shrug","shuffle","shy","sibling","sick","side","siege","sight","sign","silent","silk","silly","silver","similar","simple","since","sing","siren","sister","situate","six","size","skate","sketch","ski","skill","skin","skirt","skull","slab","slam","sleep","slender","slice","slide","slight","slim","slogan","slot","slow","slush","small","smart","smile","smoke","smooth","snack","snake","snap","sniff","snow","soap","soccer","social","sock","soda","soft","solar","soldier","solid","solution","solve","someone","song","soon","sorry","sort","soul","sound","soup","source","south","space","spare","spatial","spawn","speak","special","speed","spell","spend","sphere","spice","spider","spike","spin","spirit","split","spoil","sponsor","spoon","sport","spot","spray","spread","spring","spy","square","squeeze","squirrel","stable","stadium","staff","stage","stairs","stamp","stand","start","state","stay","steak","steel","stem","step","stereo","stick","still","sting","stock","stomach","stone","stool","story","stove","strategy","street","strike","strong","struggle","student","stuff","stumble","style","subject","submit","subway","success","such","sudden","suffer","sugar","suggest","suit","summer","sun","sunny","sunset","super","supply","supreme","sure","surface","surge","surprise","surround","survey","suspect","sustain","swallow","swamp","swap","swarm","swear","sweet","swift","swim","swing","switch","sword","symbol","symptom","syrup","system","table","tackle","tag","tail","talent","talk","tank","tape","target","task","taste","tattoo","taxi","teach","team","tell","ten","tenant","tennis","tent","term","test","text","thank","that","theme","then","theory","there","they","thing","this","thought","three","thrive","throw","thumb","thunder","ticket","tide","tiger","tilt","timber","time","tiny","tip","tired","tissue","title","toast","tobacco","today","toddler","toe","together","toilet","token","tomato","tomorrow","tone","tongue","tonight","tool","tooth","top","topic","topple","torch","tornado","tortoise","toss","total","tourist","toward","tower","town","toy","track","trade","traffic","tragic","train","transfer","trap","trash","travel","tray","treat","tree","trend","trial","tribe","trick","trigger","trim","trip","trophy","trouble","truck","true","truly","trumpet","trust","truth","try","tube","tuition","tumble","tuna","tunnel","turkey","turn","turtle","twelve","twenty","twice","twin","twist","two","type","typical","ugly","umbrella","unable","unaware","uncle","uncover","under","undo","unfair","unfold","unhappy","uniform","unique","unit","universe","unknown","unlock","until","unusual","unveil","update","upgrade","uphold","upon","upper","upset","urban","urge","usage","use","used","useful","useless","usual","utility","vacant","vacuum","vague","valid","valley","valve","van","vanish","vapor","various","vast","vault","vehicle","velvet","vendor","venture","venue","verb","verify","version","very","vessel","veteran","viable","vibrant","vicious","victory","video","view","village","vintage","violin","virtual","virus","visa","visit","visual","vital","vivid","vocal","voice","void","volcano","volume","vote","voyage","wage","wagon","wait","walk","wall","walnut","want","warfare","warm","warrior","wash","wasp","waste","water","wave","way","wealth","weapon","wear","weasel","weather","web","wedding","weekend","weird","welcome","west","wet","whale","what","wheat","wheel","when","where","whip","whisper","wide","width","wife","wild","will","win","window","wine","wing","wink","winner","winter","wire","wisdom","wise","wish","witness","wolf","woman","wonder","wood","wool","word","work","world","worry","worth","wrap","wreck","wrestle","wrist","write","wrong","yard","year","yellow","you","young","youth","zebra","zero","zone","zoo"];
+const WI = new Map(WORDS.map((w, i) => [w, i]));
+
+/* ---------- SHA-256 (for BIP39 checksums) ---------- */
+const KS = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256(m) {
+  const l = m.length, nb = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(nb);
+  b.set(m); b[l] = 0x80;
+  const dv = new DataView(b.buffer);
+  dv.setUint32(nb - 4, (l * 8) >>> 0); dv.setUint32(nb - 8, Math.floor(l / 0x20000000));
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const w = new Uint32Array(64);
+  const r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < nb; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = H[0], c = H[1], d = H[2], e = H[3], f = H[4], g = H[5], h = H[6], k = H[7];
+    for (let i = 0; i < 64; i++) {
+      const t1 = (k + (r(f, 6) ^ r(f, 11) ^ r(f, 25)) + ((f & g) ^ (~f & h)) + KS[i] + w[i]) >>> 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & c) ^ (a & d) ^ (c & d))) >>> 0;
+      k = h; h = g; g = f; f = (e + t1) >>> 0; e = d; d = c; c = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] += a; H[1] += c; H[2] += d; H[3] += e; H[4] += f; H[5] += g; H[6] += h; H[7] += k;
+  }
+  const out = new Uint8Array(32), od = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) od.setUint32(i * 4, H[i]);
+  return out;
+}
+
+/* ---------- secrets ---------- */
+const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const E2 = 1n << 255n;
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+const h64 = v => v.toString(16).padStart(64, '0');
+function randBytes(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
+function randKey(lim) {
+  for (;;) {
+    let x = BigInt('0x' + hex(randBytes(32)));
+    if (lim === E2) x &= E2 - 1n;
+    if (x >= 1n && x < lim) return x;
+  }
+}
+const bin = (x, n) => x.toString(2).padStart(n, '0');
+function entToWords(ent) {
+  let bits = Array.from(ent, x => bin(x, 8)).join('') + bin(sha256(ent)[0], 8).slice(0, ent.length / 4);
+  const out = [];
+  for (let i = 0; i < bits.length; i += 11) out.push(WORDS[parseInt(bits.slice(i, i + 11), 2)]);
+  return out;
+}
+const mkWords = ent => ({ kind: 'words', ent, words: entToWords(ent) });
+const mkKey = v => ({ kind: 'key', v, hex: h64(v) });
+const newSecret = (kind, size) => kind === 'words' ? mkWords(randBytes(size === 24 ? 32 : 16)) : mkKey(randKey(N));
+const xorS = (p, q) => p.kind === 'words' ? mkWords(p.ent.map((x, i) => x ^ q.ent[i])) : mkKey(p.v ^ q.v);
+const sameS = (p, q) => !!(p && q && p.kind === q.kind && (p.kind === 'words' ? p.words.join(' ') === q.words.join(' ') : p.v === q.v));
+// Random label for one split. It is not derived from the secret or the cards, so it reveals nothing.
+const splitId = () => hex(randBytes(5));
+function splitSecret(orig, narrow) {
+  if (orig.kind === 'words') { const a = mkWords(randBytes(orig.ent.length)); return { a, b: xorS(orig, a), narrow: false, id: splitId() }; }
+  for (;;) {
+    const k = randKey(narrow ? E2 : N), x = orig.v ^ k;
+    if (x >= 1n && x < N) return { a: mkKey(k), b: mkKey(x), narrow, id: splitId() };
+  }
+}
+const bitsOf = s => s.kind === 'words' ? Array.from(s.ent, x => bin(x, 8)).join('') : bin(s.v, 256);
+const groups = h => h.match(/.{4}/g);
+const cardText = s => s.kind === 'words' ? s.words.join(' ') : groups(s.hex).join(' ');
+const kindLabel = s => s.kind === 'words' ? s.words.length + ' words' : '64 hex characters';
+
+/* ---------- parsing typed cards ---------- */
+const tokens = t => t.toLowerCase().replace(/[,;]+/g, ' ').split(/\s+/).filter(Boolean)
+  .map(x => x.replace(/^\d+[.):]/, '')).filter(x => x && !/^\d+$/.test(x));
+function lev(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let p = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; }
+  }
+  return d[b.length];
+}
+function suggest(t) {
+  return WORDS.map(w => [w, (t.length >= 4 && w.startsWith(t.slice(0, 4))) ? 0 : lev(t, w)])
+    .filter(x => x[1] <= 2).sort((x, y) => x[1] - y[1]).slice(0, 2).map(x => x[0]);
+}
+function parseCard(text) {
+  const compact = text.replace(/\s+/g, '').toLowerCase().replace(/^0x/, '');
+  if (/^[0-9a-f]{64}$/.test(compact)) {
+    const v = BigInt('0x' + compact);
+    if (v < 1n || v >= N) return { err: 'range' };
+    return { ok: true, s: mkKey(v) };
+  }
+  const t = tokens(text);
+  if (!t.length) return { err: 'empty' };
+  const bad = [];
+  t.forEach((x, i) => { if (!WI.has(x)) bad.push({ i, t: x, sug: suggest(x) }); });
+  if (bad.length) return { err: 'unknown', bad };
+  if (t.length !== 12 && t.length !== 24) return { err: 'count', n: t.length };
+  const bits = t.map(x => bin(WI.get(x), 11)).join(''), eb = t.length * 32 / 3;
+  const ent = new Uint8Array(eb / 8);
+  for (let i = 0; i < ent.length; i++) ent[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  if (bits.slice(eb) !== bin(sha256(ent)[0], 8).slice(0, t.length / 3)) return { err: 'checksum' };
+  return { ok: true, s: { kind: 'words', ent, words: t } };
+}
+function combine(ta, tb) {
+  const ra = parseCard(ta), rb = parseCard(tb), e = {};
+  if (!ra.ok) e.a = ra; if (!rb.ok) e.b = rb;
+  if (e.a || e.b) return { e };
+  const A = ra.s, B = rb.s;
+  if (A.kind !== B.kind) return { mix: 'One card is words and the other is a key. Both cards must be the same kind.' };
+  if (A.kind === 'words' && A.words.length !== B.words.length) return { mix: `Card A has ${A.words.length} words but Card B has ${B.words.length}. A pair always has the same length.` };
+  if (sameS(A, B)) return { mix: 'Both boxes hold the same card. Enter Card A in one and Card B in the other.' };
+  const s = xorS(A, B);
+  if (s.kind === 'key' && (s.v < 1n || s.v >= N)) return { mix: 'These two keys combine to a number outside the range of Bitcoin keys, so they are not a pair.' };
+  return { s, A, B };
+}
+
+/* ---------- state ---------- */
+const STEPS = [
+  { id: 'pick', t: 'Pick a practice secret', s: 'Pick' },
+  { id: 'split', t: 'Split it into two cards', s: 'Split' },
+  { id: 'save', t: 'Save the cards', s: 'Save' },
+  { id: 'proof', t: 'Make a public proof', s: 'Proof' },
+  { id: 'rehearse', t: 'Rehearse recovery', s: 'Rehearse' }];
+const freshBackup = () => ({ step: 'pick', kind: 'words', size: 12, method: 'vxor', proofType: 'std', orig: null, split: null, saved: { a: false, b: false }, show: null, proof: null, verify: null });
+const S = {
+  view: 'home', mode: 'simple', bk: freshBackup(),
+  f: {}, fe: {}, res: {}, recShow: false,
+  chk: { what: null, proof: null },
+  ex: { step: 0, flips: new Set(), demo: null, from: null },
+  focus: null, nudge: true, guideOpen: false
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const exp = () => S.mode === 'expert';
+const B = () => S.bk;
+
+function splitOk() { const b = B(); return !!b.split && !(b.orig.kind === 'key' && b.proofType === 'compact' && !b.split.narrow); }
+const proofSkipped = () => !!(B().orig && B().orig.kind === 'words' && B().method === 'seed');
+function stepDone(id) {
+  const b = B();
+  switch (id) {
+    case 'pick': return !!b.orig;
+    case 'split': return splitOk();
+    case 'save': return splitOk() && b.saved.a && b.saved.b;
+    case 'proof': return splitOk() && (proofSkipped() || !!(b.proof && b.proof.ok));
+    case 'rehearse': return splitOk() && !!(S.res.reh && S.res.reh.ok);
+  }
+  return false;
+}
+function stepReach(id) {
+  if (id === 'pick') return true;
+  if (id === 'split') return !!B().orig;
+  return splitOk();
+}
+function whyNot(id) {
+  if (!B().orig) return 'Pick a practice secret first (step 1).';
+  if (B().split) return 'Redraw the cards for the Compact proof first (step 2).';
+  return 'Split your secret into two cards first (step 2).';
+}
+function resetAfterSplit() {
+  const b = B();
+  b.saved = { a: false, b: false }; b.show = null; b.proof = null; b.verify = null;
+  S.res.reh = null; S.f['reh-a'] = ''; S.f['reh-b'] = ''; delete S.fe['reh-a']; delete S.fe['reh-b'];
+  S.ex.flips.clear();
+}
+
+/* ---------- next recommended action (single source of truth) ---------- */
+function nextBackup() {
+  const b = B(), cur = b.step;
+  if (cur === 'done') {
+    const inc = STEPS.find(s => !stepDone(s.id) && stepReach(s.id));
+    return inc ? { k: 'go:' + inc.id, l: 'Go to: ' + inc.t.toLowerCase() } : { k: 'finish', l: 'Finish and clear practice data' };
+  }
+  switch (cur) {
+    case 'pick': if (!b.orig) return { k: 'create', l: b.kind === 'words' ? `Create ${b.size} practice words` : 'Create a practice key' }; break;
+    case 'split':
+      if (b.orig.kind === 'key' && b.proofType === 'compact' && !(b.split && b.split.narrow)) {
+        if (b.orig.v >= E2) return { k: 'newkey255', l: 'Draw a new key below 2^255' };
+        if (b.split) return { k: 'split', l: 'Redraw the cards for Compact' };
+      }
+      if (!b.split) return { k: 'split', l: 'Split into two cards' };
+      break;
+    case 'save':
+      for (const c of ['a', 'b']) if (!b.saved[c]) return b.show === c ? { k: 'saved-' + c, l: `I’ve written down Card ${c.toUpperCase()}` } : { k: 'show-' + c, l: `I understand, show Card ${c.toUpperCase()}` };
+      break;
+    case 'proof':
+      if (proofSkipped()) break;
+      if (b.proof && b.proof.busy) return { k: 'busy', l: 'Building the proof…' };
+      if (!b.proof) return { k: 'build', l: 'Build the public proof' };
+      break;
+    case 'rehearse': if (!stepDone('rehearse')) return { k: 'recover', l: 'Recover and compare' }; break;
+  }
+  const i = STEPS.findIndex(s => s.id === cur);
+  const later = STEPS.slice(i + 1).find(s => !stepDone(s.id));
+  if (later) return { k: 'go:' + later.id, l: 'Continue: ' + later.t.toLowerCase() };
+  const earlier = STEPS.slice(0, i).find(s => !stepDone(s.id));
+  if (earlier) return { k: 'go:' + earlier.id, l: 'Back to: ' + earlier.t.toLowerCase() };
+  return { k: 'go:done', l: 'Finish' };
+}
+function nextAction() {
+  switch (S.view) {
+    case 'cleared': return { k: 'start-backup', l: 'Start a new practice backup' };
+    case 'home': return B().orig ? { k: 'resume', l: 'Continue your practice backup' } : { k: 'start-backup', l: 'Make a practice backup' };
+    case 'backup': return nextBackup();
+    case 'check':
+      if (!S.chk.what) return { k: 'none', l: 'Choose what you were given' };
+      if (S.chk.what === 'card') return S.res.chk && S.res.chk.ok ? { k: 'chk-done', l: 'Check another card' } : { k: 'check-card', l: 'Check this card' };
+      if (B().proof && B().proof.ok) {
+        if (S.chk.proof && S.chk.proof.busy) return { k: 'busy', l: 'Checking…' };
+        return S.chk.proof ? { k: 'nav:home', l: 'Back to start' } : { k: 'verify-session', l: 'Check this session’s practice proof' };
+      }
+      return { k: 'link-review', l: 'Open public review in the full workspace' };
+    case 'recover':
+      if (!S.res.rec || !S.res.rec.ok) return { k: 'rec', l: 'Recover' };
+      return S.recShow ? { k: 'rec-clear', l: 'Clear both cards' } : { k: 'rec-show', l: 'Show the recovered secret' };
+    case 'explore':
+      if (S.ex.step < 2) return { k: 'tour-next', l: S.ex.step === 0 ? 'Next: combine the cards' : 'Next: break one bit' };
+      if (S.ex.from) return { k: 'back-from', l: 'Back to your practice backup' };
+      return B().orig ? { k: 'resume', l: 'Continue your practice backup' } : { k: 'start-backup', l: 'Make a practice backup' };
+  }
+  return { k: 'none', l: '' };
+}
+
+/* ---------- render helpers ---------- */
+let NEXT = null, USED = new Set();
+function btn(k, label, cls = '', attrs = '') {
+  const p = NEXT && NEXT.k === k && !USED.has(k);
+  USED.add(k);
+  if (k === 'busy') attrs += ' disabled aria-busy="true"';
+  return `<button type="button" class="btn ${p ? 'primary' + (S.nudge ? ' nudge' : '') : ''} ${cls}"${p ? ' id="primary"' : ''} data-act="${esc(k)}" ${attrs}>${label}</button>`;
+}
+const T = (k, txt) => `<button type="button" class="term" data-term="${k}" aria-expanded="false">${txt || GLOSS[k][0]}</button>`;
+const GLOSS = {
+  xor: ['XOR', 'Compares two values bit by bit. Different bits give 1, equal bits give 0. XOR Card A with Card B and you get the secret back.'],
+  card: ['card', 'One of the two pieces your secret is split into. Each looks like random words or a random key. Alone, it reveals nothing.'],
+  checksum: ['checksum', 'The last BIP39 word carries a few check bits computed from the others, so most typos are caught.'],
+  proof: ['public proof', 'A file a reviewer can check. It shows that two committed cards combine to the committed original, without revealing either card.'],
+  rehearse: ['rehearsal', 'Bringing the cards back together before you need them, to confirm they really recover the secret.'],
+  bound: ['2^255', 'Half of all 256-bit numbers lie below 2^255. Roughly half of Bitcoin keys qualify for the Compact proof.']
+};
+function proves(yes, no) {
+  return `<div class="pv"><div class="yes"><h4>This shows</h4><ul>${yes.map(x => `<li>${x}</li>`).join('')}</ul></div><div class="no"><h4>This doesn’t show</h4><ul>${no.map(x => `<li>${x}</li>`).join('')}</ul></div></div>`;
+}
+function result(ok, title, body) {
+  return `<div class="result ${ok ? 'ok' : 'bad'}" role="status"><div class="big"><span class="ico" aria-hidden="true">${ok ? '✓' : '✕'}</span><span>${title}</span></div>${body || ''}</div>`;
+}
+function wordList(s) {
+  if (s.kind === 'words') return `<ol class="words${s.words.length === 24 ? ' w24' : ''}">${s.words.map((w, i) => `<li><span class="n">${i + 1}</span><span class="w">${esc(w)}</span></li>`).join('')}</ol>`;
+  return `<ol class="words hex" aria-label="64 hex characters in groups of four">${groups(s.hex).map(g => `<li><span class="w">${g}</span></li>`).join('')}</ol>`;
+}
+function advDetails(rows, title = 'Advanced details') {
+  return `<details class="adv"${exp() ? ' open' : ''}><summary>${title}</summary><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd class="mono">${v}</dd>`).join('')}</dl></details>`;
+}
+function secretRows(s, name) {
+  if (s.kind === 'words') {
+    const bits = s.words.map(w => bin(WI.get(w), 11)).join(''), eb = s.ent.length * 8;
+    return [[name + ' entropy', hex(s.ent)], [name + ' checksum bits', bits.slice(eb)]];
+  }
+  return [[name + ' (hex)', s.hex], [name + ' below 2^255', s.v < E2 ? 'yes' : 'no']];
+}
+function opt(name, val, cur, title, desc, badge = '') {
+  return `<label class="opt"><input type="radio" name="${name}" value="${val}"${cur === val ? ' checked' : ''}><b>${title}${badge}</b><span class="d">${desc}</span></label>`;
+}
+function errHtml(r, field, name) {
+  switch (r.err) {
+    case 'empty': return `Enter ${name}.`;
+    case 'range': return `${name} is outside the range of Bitcoin keys.`;
+    case 'count': return `${name} has ${r.n} word${r.n === 1 ? '' : 's'}. A card has 12 or 24.`;
+    case 'checksum': return `${name}’s last word doesn’t fit the others, so the ${T('checksum')} fails. A word is probably wrong, or two are swapped.`;
+    case 'unknown':
+      return r.bad.slice(0, 3).map(b => `Word ${b.i + 1}, “${esc(b.t)}”, isn’t a BIP39 word.` + (b.sug.length ? ' Did you mean ' + b.sug.map(w => `<button type="button" class="sug" data-act="fix" data-field="${field}" data-i="${b.i}" data-w="${w}">${w}</button>`).join(' or ') + '?' : '')).join('<br>') + (r.bad.length > 3 ? `<br>…and ${r.bad.length - 3} more.` : '');
+  }
+  return '';
+}
+function field(id, label, extra) {
+  const err = S.fe[id];
+  return `<div class="field${err ? ' has-err' : ''}"><label for="${id}">${label}</label>
+<textarea id="${id}" data-field="${id}" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="${id}-hint${err ? ' ' + id + '-err' : ''}"${err ? ' aria-invalid="true"' : ''}>${esc(S.f[id] || '')}</textarea>
+<div class="hint" id="${id}-hint">12 or 24 words, or a 64-character key. Spaces and numbering are ignored.</div>
+${err ? `<div class="err" id="${id}-err">${err}</div>` : ''}${extra || ''}</div>`;
+}
+
+/* ---------- views ---------- */
+function vHome() {
+  const b = B();
+  let h = `<div class="kicker">Welcome</div><h2 class="h" id="h" tabindex="-1">What would you like to do?</h2>
+<p class="lead">Pick one. You can switch at any time from the menu, and nothing leaves this tab.</p>`;
+  if (b.orig) {
+    const i = b.step === 'done' ? 5 : STEPS.findIndex(s => s.id === b.step) + 1;
+    h += `<div class="resume"><div><b>Your practice backup is in progress</b><div class="muted">Step ${Math.min(i, 5)} of 5 · ${esc(b.step === 'done' ? 'Finish' : STEPS[i - 1].t)}</div></div>${btn('resume', 'Continue →')}</div>`;
+  }
+  const door = (k, ic, title, desc, meta, badge) => {
+    const p = NEXT.k === k && !USED.has(k); USED.add(k);
+    return `<button type="button" class="door${p ? ' primary' + (S.nudge ? ' nudge' : '') : ''}"${p ? ' id="primary"' : ''} data-act="${k}">${badge && p ? `<span class="badge">${badge}</span>` : ''}<span class="ic" aria-hidden="true">${ic}</span><b>${title}</b><span class="dd">${desc}</span><small>${meta}</small></button>`;
+  };
+  h += `<div class="doors">
+${door('start-backup', '①', 'Make a practice backup', 'Split a throwaway secret into two cards, save them, prove the split and rehearse recovery.', '5 guided steps · about 5 minutes', 'Start here')}
+${door('nav:explore', '⊕', 'Learn how it works', 'Watch two random-looking cards rebuild a secret, bit by bit.', '3 short steps')}
+${door('nav:check', '✓', 'Check something I was given', 'A private card, or a public proof from someone else.', 'For holders and reviewers')}
+${door('nav:recover', '↺', 'Recover from my cards', 'Bring two cards together and rebuild the secret.', 'Words or keys')}
+</div>
+<p class="muted">Know HatXOR already? <a href="../../hatxor_v7_8.html" target="_blank" rel="noopener noreferrer">Open the full workspace ↗</a> with every map and panel.</p>`;
+  return h;
+}
+
+function vCleared() {
+  const fin = S.cleared === 'finish';
+  return `<div class="kicker">${fin ? 'Practice backup finished' : 'Cleared'}</div><h2 class="h" id="h" tabindex="-1">Practice data cleared</h2>
+<div class="panel"><p style="margin-top:0">${fin ? 'Well done. ' : ''}Every practice secret, card, proof, check and typed entry has been removed from this tab.</p>
+<div class="caution"><b class="t">Saved files still exist.</b> Printouts and PDFs you saved, such as <span class="mono">Share A - Set … - Route 1.pdf</span>, are not touched. Delete them yourself if you no longer need them.</div>
+<div class="row">${btn('start-backup', 'Start a new practice backup')}${btn('nav:home', 'Back to start', 'small ghost')}</div></div>`;
+}
+function rail() {
+  const b = B();
+  return `<ol class="rail" aria-label="Practice backup steps">${STEPS.map((s, i) => {
+    const done = stepDone(s.id), cur = b.step === s.id, reach = stepReach(s.id), skip = s.id === 'proof' && proofSkipped();
+    const state = done ? (skip ? 'skipped' : 'done') : cur ? 'current step' : reach ? 'not done' : 'locked';
+    return `<li class="${done ? 'done' : ''} ${cur ? 'cur' : ''} ${skip ? 'skip' : ''}"><button type="button" data-act="go:${s.id}"${cur ? ' aria-current="step"' : ''}${reach ? '' : ` aria-disabled="true" data-why="${esc(whyNot(s.id))}"`} aria-label="Step ${i + 1}: ${s.t}, ${state}"><span class="num" aria-hidden="true">${done ? (skip ? '–' : '✓') : i + 1}</span><span class="lbl">${s.s}</span></button></li>`;
+  }).join('')}</ol>`;
+}
+function head(n, title, lead) {
+  return `${rail()}<div class="kicker">Practice backup · step ${n} of 5</div><h2 class="h" id="h" tabindex="-1">${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}`;
+}
+function footer() {
+  const b = B(), i = STEPS.findIndex(s => s.id === b.step);
+  let h = '<div class="foot">';
+  const prev = b.step === 'done' ? 'rehearse' : i > 0 ? STEPS[i - 1].id : null;
+  if (prev && NEXT.k !== 'go:' + prev) h += btn('go:' + prev, '← Back', 'ghost');
+  else if (b.step === 'pick') h += btn('nav:home', '← All options', 'ghost');
+  if (!USED.has(NEXT.k) && NEXT.k !== 'busy') h += btn(NEXT.k, esc(NEXT.l) + ' →');
+  return h + '</div>';
+}
+
+function vPick() {
+  const b = B();
+  let h = head(1, 'Pick a practice secret', `You’ll split a throwaway secret into two ${T('card', 'cards')}, save them, prove the split and rehearse recovery. Nothing here is a real wallet.`);
+  if (!b.orig) {
+    h += `<div class="panel"><fieldset class="choice"><legend>What do you want to practise with?</legend><div class="opts two">
+${opt('kind', 'words', b.kind, 'Wallet words', 'A 12- or 24-word recovery phrase, as most wallets use.', '<span class="badge">Recommended</span>')}
+${opt('kind', 'key', b.kind, 'A single Bitcoin private key', '64 hex characters. Lets you compare the two proof sizes.')}
+</div></fieldset>`;
+    if (b.kind === 'words') h += `<fieldset class="choice"><legend>How many words?</legend><div class="chips">
+<label><input type="radio" name="size" value="12"${b.size === 12 ? ' checked' : ''}>12 words</label><label><input type="radio" name="size" value="24"${b.size === 24 ? ' checked' : ''}>24 words</label></div></fieldset>`;
+    h += `<p class="muted small" style="margin:0 0 14px">Made fresh in this tab from your device’s random generator. Never saved or sent.</p>${btn('create', esc(NEXT.l))}</div>`;
+  } else {
+    h += `<div class="panel"><div class="row" style="justify-content:space-between"><h3>Your practice ${b.orig.kind === 'words' ? 'words' : 'key'}</h3><span class="muted small">${kindLabel(b.orig)}</span></div>
+${wordList(b.orig)}
+<p class="muted small" style="margin:14px 0 0">In a real backup, this is the copy you would destroy once the two cards are safe.</p>
+${advDetails(secretRows(b.orig, 'Original'))}
+<div class="row" style="margin-top:14px">${btn('clear', 'Start again with a different secret', 'small')}</div></div>`;
+  }
+  return h + footer();
+}
+
+function vSplit() {
+  const b = B(), o = b.orig;
+  let h = head(2, 'Split it into two cards', `${T('xor')} turns your secret into two cards. Each card alone looks random. Together they rebuild the secret exactly.`);
+  h += '<div class="panel">';
+  if (o.kind === 'words') {
+    h += `<fieldset class="choice"><legend>Split method</legend><div class="opts two">
+${opt('method', 'vxor', b.method, 'Verifiable XOR', `Two cards plus a ${T('proof')} a reviewer can check without seeing either card.`, '<span class="badge">Recommended</span>')}
+${opt('method', 'seed', b.method, 'Plain Seed XOR', 'Two cards and no proof. Simpler, but nobody can check the split without the cards.')}
+</div></fieldset>`;
+  } else {
+    h += `<fieldset class="choice"><legend>Which proof will you make?</legend><p class="muted small" style="margin:-4px 0 10px">This decides how the cards are drawn, so choose it before splitting.</p><div class="opts two">
+${opt('ptype', 'std', b.proofType, 'Standard proof · 256-bit', 'Works for every key. 1,215 bytes.', '<span class="badge">Recommended</span>')}
+${opt('ptype', 'compact', b.proofType, 'Compact proof · 255-bit', `1,149 bytes. Needs a key below ${T('bound')} and cards drawn to match.`, '<span class="badge exp">Experimental</span>')}
+</div></fieldset>`;
+    if (b.proofType === 'compact' && !(b.split && b.split.narrow)) {
+      if (o.v >= E2) h += `<div class="info"><b>This practice key is 2^255 or larger</b>, so the Compact proof can’t cover it. Draw a new practice key below 2^255, or switch back to Standard.${exp() ? '<p class="small muted" style="margin:8px 0 0">The full workspace can instead replace the key with n − P. It has the same x-coordinate, so its public key is −Q and its address differs.</p>' : ''}<div class="row" style="margin-top:10px">${btn('newkey255', 'Draw a new key below 2^255')}</div></div>`;
+      else if (b.split) h += `<div class="info"><b>Your cards were drawn for the Standard proof.</b> Compact needs new cards, so you’ll save them again.<div class="row" style="margin-top:10px">${btn('split', 'Redraw the cards for Compact')}</div></div>`;
+    }
+  }
+  const blocked = o.kind === 'key' && b.proofType === 'compact' && o.v >= E2;
+  if (!b.split) { if (!blocked) h += btn('split', 'Split into two cards'); }
+  else {
+    const ok = sameS(xorS(b.split.a, b.split.b), o);
+    const peek = s => s.kind === 'words' ? esc(s.words.slice(0, 2).join(' ')) + ' …' : s.hex.slice(0, 8) + '…';
+    h += `<div class="eq" aria-label="Card A XOR Card B equals your secret"><div class="tile"><b>Card A</b><span>${exp() ? peek(b.split.a) : kindLabel(b.split.a)}</span></div><div class="op" aria-hidden="true">⊕</div><div class="tile"><b>Card B</b><span>${exp() ? peek(b.split.b) : kindLabel(b.split.b)}</span></div><div class="op" aria-hidden="true">=</div><div class="tile"><b>Your secret</b><span>${exp() ? peek(o) : kindLabel(o)}</span></div></div>
+<p class="small" style="margin:4px 0 0;color:var(--ok);font-weight:600">${ok ? '✓ Checked in this tab: Card A ⊕ Card B equals your secret.' : '✕ The cards do not combine to your secret.'}</p>`;
+    if (exp()) h += advDetails([...secretRows(b.split.a, 'Card A'), ...secretRows(b.split.b, 'Card B'), ...(o.kind === 'key' ? [['Drawn for', b.split.narrow ? 'Compact (255-bit)' : 'Standard (256-bit)']] : [])]);
+  }
+  h += '</div>';
+  if (splitOk()) {
+    const d = (k, t, desc) => btn(k, `<span>${t}</span><span class="d">${desc}</span>`);
+    h += `<div class="panel"><h3>Your secret is split. What next?</h3><p class="muted small" style="margin:0">The highlighted option is the usual order. You can take any of them.</p><div class="decide">
+${d(stepDone('save') ? 'go:save' : 'go:save', 'Save the two cards', stepDone('save') ? 'Done. Open them again if you need to.' : 'Each holder gets one. Do this first.')}
+${proofSkipped() ? '' : d('go:proof', 'Make a public proof', 'For a reviewer. Shows the cards fit, without revealing them.')}
+${d('go:rehearse', 'Rehearse recovery now', 'Bring both cards back together and check you get the secret.')}
+${d('ex-from', 'See this split on the bit map', 'Watch XOR work, bit by bit.')}
+</div></div>`;
+  }
+  return h + footer();
+}
+
+function vSave() {
+  const b = B();
+  let h = head(3, 'Save the cards', 'Write each card down and keep the two in separate places. Only one card is shown at a time, so they’re never on screen together.');
+  for (const c of ['a', 'b']) {
+    const C = c.toUpperCase(), s = b.split[c], open = b.show === c;
+    h += `<section class="cardbox${open ? ' open' : ''}" aria-labelledby="card-${c}"><div class="head"><h3 id="card-${c}">Card ${C} · for Holder ${C}</h3><span class="muted small">Set ${b.split.id} · Route 1</span><span class="state${b.saved[c] ? ' saved' : ''}">${b.saved[c] ? '✓ Saved' : 'Not saved yet'}</span></div>`;
+    if (open) {
+      h += `${wordList(s)}${exp() ? advDetails(secretRows(s, 'Card ' + C)) : ''}<div class="row" style="margin-top:14px">${b.saved[c] ? '' : btn('saved-' + c, `I’ve written down Card ${C}`)}${btn('print-' + c, `Print Card ${C}`, 'small')}${btn('hide', `Hide Card ${C}`, 'small ghost')}</div>`;
+    } else if (!b.saved[c]) {
+      h += `<div class="caution" style="margin:0 0 12px"><b class="t">Private.</b> Only Holder ${C} should ever see Card ${C}. Anyone who gets both cards can rebuild your secret.</div>${btn('show-' + c, `I understand, show Card ${C}`)}`;
+    } else {
+      h += `<p class="muted" style="margin:0 0 10px">Hidden. Keep it somewhere separate from Card ${c === 'a' ? 'B' : 'A'}.</p>${btn('show-' + c, `Show Card ${C} again`, 'small')}`;
+    }
+    h += '</section>';
+  }
+  return h + footer();
+}
+
+function vProof() {
+  const b = B(), o = b.orig;
+  let h = head(4, 'Make a public proof', `A ${T('proof')} lets a reviewer check that your cards fit together, without seeing either card.`);
+  if (proofSkipped()) {
+    h += `<div class="info"><b>Not used with Plain Seed XOR.</b> That method has no public proof, so this step is skipped. You can switch methods without redrawing your cards.<div class="row" style="margin-top:10px">${btn('method-vxor', 'Switch to Verifiable XOR', 'small')}</div></div>`;
+    return h + footer();
+  }
+  const isKey = o.kind === 'key', compact = isKey && b.proofType === 'compact';
+  const type = isKey ? (compact ? 'Compact · 255-bit · vxs-bp-exact255-1 · 1,149 bytes' : 'Standard · 256-bit · vxs-bp-exact-1 · 1,215 bytes') : `Verifiable XOR · ${o.ent.length * 8}-bit`;
+  h += `<div class="panel"><div class="row" style="justify-content:space-between"><div><div class="kicker">Proof</div><b>${type}</b>${compact ? ' <span class="badge exp">Experimental</span>' : ''}</div>${isKey ? btn('go:split', 'Change', 'small ghost') : ''}</div>`;
+  const P = b.proof;
+  if (!P) h += `<p class="muted" style="margin:12px 0 14px">The proof commits to Card A, Card B and the original, then proves Card A ⊕ Card B = original.</p>${btn('build', 'Build the public proof')}`;
+  else if (P.busy) {
+    const st = ['Committing to Card A', 'Committing to Card B', 'Proving Card A ⊕ Card B = original', 'Checking the proof'];
+    h += `<ol class="stages" aria-label="Progress">${st.map((t, i) => `<li class="${i < P.stage ? 'ok' : i === P.stage ? 'on' : ''}">${i < P.stage ? '✓' : i === P.stage ? '●' : '○'} ${t}</li>`).join('')}</ol><div style="margin-top:12px">${btn('busy', 'Building the proof…')}</div>`;
+  } else {
+    h += result(true, 'Public proof built <span class="badge sim">Simulated</span>',
+      `<p>A reviewer can check this file without seeing either card.</p>${proves(['Card A and Card B combine, by XOR, to the committed original.', `All three values have the stated width (${isKey ? (compact ? 255 : 256) : o.ent.length * 8} bits).`], ['That anyone received or stored a card.', 'That the original controls a wallet with funds. Only a recovery rehearsal and an address you saved separately show that.'])}`);
+    const V = b.verify;
+    if (!V) h += btn('verify', 'Check it as a reviewer would', 'small');
+    else if (V.busy) h += btn('busy', 'Checking…', 'small');
+    else h += `<p style="margin:0;color:var(--ok);font-weight:600">✓ Reviewer check passed <span class="badge sim">Simulated</span></p>`;
+  }
+  h += '</div>';
+  return h + footer();
+}
+
+function cardFields(ctx, withDemo) {
+  const fill = c => withDemo ? `<div class="under"><button type="button" class="link" data-act="fill-${c}">Use my practice Card ${c.toUpperCase()}</button>${c === 'b' ? `<span class="muted">Try a mistake:</span><button type="button" class="link" data-act="typo">a typo in Card B</button><button type="button" class="link" data-act="other">a card from another split</button>` : ''}</div>` : '';
+  return field(ctx + '-a', 'Card A', fill('a')) + field(ctx + '-b', 'Card B', fill('b'));
+}
+function mixNote(r) { return r && r.mix ? `<div class="result bad" role="alert"><div class="big"><span class="ico" aria-hidden="true">✕</span><span>${esc(r.mix)}</span></div></div>` : ''; }
+
+function vRehearse() {
+  const b = B();
+  let h = head(5, 'Rehearse recovery', `Bring the two cards together, as you would on recovery day. Order doesn’t matter. A ${T('rehearse')} is the only step here that shows the cards actually work.`);
+  h += `<div class="panel">${cardFields('reh', true)}${btn('recover', 'Recover and compare')}</div>`;
+  const r = S.res.reh;
+  if (r && r.mix) h += mixNote(r);
+  else if (r && r.ok) h += result(true, `The cards rebuild your original ${b.orig.kind === 'words' ? 'words' : 'key'}.`, `<p>On a real recovery day, also compare the wallet address with one you wrote down separately. That check doesn’t depend on trusting this app.</p>${proves(['These two cards, exactly as entered, recover the secret.'], ['That the cards are still safe where they are stored.', 'That the wallet has funds.'])}`);
+  else if (r && r.s) h += result(false, 'These cards don’t rebuild your original.', `<p>Each card is ${b.orig.kind === 'words' ? 'well-formed' : 'a valid key'}, so the usual causes are:</p><ul><li>a card from a different split</li><li>a ${b.orig.kind === 'words' ? 'wrong word that still passes the checksum' : 'mistyped character (keys have no checksum)'}</li></ul><p>Fix the card and try again. Order doesn’t matter.</p>`);
+  return h + footer();
+}
+
+function vDone() {
+  const b = B(), all = STEPS.every(s => stepDone(s.id));
+  let h = `${rail()}<div class="kicker">Practice backup</div><h2 class="h" id="h" tabindex="-1">${all ? 'Practice backup complete' : 'Almost done'}</h2><p class="lead">${all ? 'You split a secret, saved both cards, proved the split and showed the cards recover it.' : 'Some steps are still open. You can finish them now or finish anyway.'}</p>`;
+  h += `<div class="panel"><ul class="gsteps" style="margin:0">${STEPS.map(s => { const d = stepDone(s.id), sk = s.id === 'proof' && proofSkipped(); return `<li class="${d ? 'done' : ''}${sk ? ' skip' : ''}"><span class="ic" aria-hidden="true">${d ? (sk ? '–' : '✓') : '!'}</span>${s.t}${sk ? ' · not used with Plain Seed XOR' : d ? '' : ' · <button type="button" class="link" data-act="go:' + s.id + '">open</button>'}</li>`; }).join('')}</ul></div>
+<div class="panel"><h3>Before a real backup</h3><ul style="margin:0;padding-left:20px"><li>Use a wallet or device you trust, offline.</li><li>Record an address from the wallet separately, so recovery can be checked without trusting any app.</li><li>Rehearse recovery again before you rely on the cards.</li></ul></div>
+<div class="row">${btn('finish', 'Finish and clear practice data')}${btn('ex-from', 'See this split on the bit map', 'small')}<a class="btn small" href="../../hatxor_v7_8.html" target="_blank" rel="noopener noreferrer">Open the full workspace ↗</a></div>`;
+  return h + footer();
+}
+
+function vCheck() {
+  const c = S.chk;
+  let h = `<div class="kicker">Check</div><h2 class="h" id="h" tabindex="-1">Check something you were given</h2><p class="lead">Holders check their own card. Reviewers check the public proof. Nobody needs both cards.</p>`;
+  const pick = (k, t, d) => `<label class="opt"><input type="radio" name="chk" value="${k}"${c.what === k ? ' checked' : ''}><b>${t}</b><span class="d">${d}</span></label>`;
+  h += `<div class="panel"><fieldset class="choice" id="chkpick"><legend>What were you given?</legend><div class="opts two">${pick('card', 'One private card', 'Words or a key that belong to you as a holder.')}${pick('proof', 'A public proof', 'A file that shows two cards fit together.')}</div></fieldset></div>`;
+  if (c.what === 'card') {
+    h += `<div class="panel">${field('chk-a', 'Your card')}${btn('check-card', 'Check this card')}</div>`;
+    const r = S.res.chk;
+    if (r && r.ok) {
+      const s = r.s, sp = B().split;
+      const which = sp && sameS(s, sp.a) ? 'A' : sp && sameS(s, sp.b) ? 'B' : null;
+      h += result(true, s.kind === 'words' ? 'This card is well-formed.' : 'This is a valid key format.',
+        `<p>${s.kind === 'words' ? `${s.words.length} BIP39 words with a correct ${T('checksum')}.` : '64 hex characters inside the range of Bitcoin keys. Keys have no checksum, so a typo can’t be caught here.'}${which ? ` It is <b>Card ${which}</b> of your practice backup.` : ''}</p>${proves([s.kind === 'words' ? 'There is no typo that breaks the checksum.' : 'The characters form a valid key.'], ['That this card belongs to a particular backup.', 'That it can recover anything on its own. A holder checks a card against the public proof in the full workspace.'])}`);
+      h += `<p><a href="../../hatxor_v7_8.html" target="_blank" rel="noopener noreferrer">One-card check against a public proof, in the full workspace ↗</a></p>`;
+      if (NEXT.k === 'chk-done') h += btn('chk-done', 'Check another card');
+    }
+  } else if (c.what === 'proof') {
+    if (B().proof && B().proof.ok) {
+      h += `<div class="panel"><p style="margin:0 0 14px">This session has a practice proof from your backup. Check it the way a reviewer would.</p>${S.chk.proof && S.chk.proof.busy ? btn('busy', 'Checking…') : S.chk.proof ? '' : btn('verify-session', 'Check this session’s practice proof')}</div>`;
+      if (S.chk.proof && S.chk.proof.ok) h += result(true, 'The proof checks out <span class="badge sim">Simulated</span>', proves(['Two committed cards combine, by XOR, to the committed original.'], ['That the holders still have their cards.', 'That the original controls a wallet with funds.']));
+    } else {
+      const p = NEXT.k === 'link-review'; USED.add('link-review');
+      h += `<div class="panel"><p style="margin:0 0 14px">Public proofs are checked in the full workspace’s public review. It never asks for either card.</p><div class="row"><a class="btn${p ? ' primary' + (S.nudge ? ' nudge' : '') : ''}"${p ? ' id="primary"' : ''} href="../../hatxor_v7_8.html" target="_blank" rel="noopener noreferrer">Open public review in the full workspace ↗</a>${btn('start-backup', 'Or make a practice backup to see one', 'small')}</div></div>`;
+    }
+  }
+  return h;
+}
+
+function vRecover() {
+  let h = `<div class="kicker">Recover</div><h2 class="h" id="h" tabindex="-1">Recover from your cards</h2><p class="lead">Enter both cards, words or keys, in either order. They are combined in this tab only.</p>`;
+  h += `<div class="panel">${cardFields('rec', false)}${btn('rec', 'Recover')}</div>`;
+  const r = S.res.rec;
+  if (r && r.mix) h += mixNote(r);
+  else if (r && r.ok) {
+    const orig = B().orig, mine = sameS(r.s, orig);
+    h += result(true, `Recovered ${r.s.kind === 'words' ? r.s.words.length + ' words' : 'a key'}.`, `<p>${mine ? 'It matches your practice backup’s original. ' : ''}Next, compare its wallet address with one you recorded separately. Two valid-looking cards always combine to <i>something</i>, so the address is the real test.</p>
+${S.recShow ? `${wordList(r.s)}${btn('rec-hide', 'Hide it', 'small ghost', 'style="margin-top:12px"')}` : `<div class="caution" style="margin:12px 0"><b class="t">Private.</b> This is the full secret. Anyone who sees it controls the wallet.</div>${btn('rec-show', 'Show the recovered secret')}`}`);
+    if (S.recShow) h += btn('rec-clear', 'Clear both cards');
+  }
+  return h;
+}
+
+function exSource() {
+  const b = B();
+  if (b.split && splitOk()) return { a: b.split.a, b: b.split.b, o: b.orig, label: 'your practice backup’s cards' };
+  if (!S.ex.demo) { const o = mkWords(randBytes(16)); S.ex.demo = { o, ...splitSecret(o, false) }; }
+  return { a: S.ex.demo.a, b: S.ex.demo.b, o: S.ex.demo.o, label: 'a fresh demo split (12 words)', demo: true };
+}
+function vExplore() {
+  const src = exSource(), st = S.ex.step;
+  const A0 = bitsOf(src.a), Bb = bitsOf(src.b), O = bitsOf(src.o), n = A0.length;
+  const A = Array.from(A0, (x, i) => S.ex.flips.has(i) ? (x === '1' ? '0' : '1') : x).join('');
+  const R = Array.from(A, (x, i) => x === Bb[i] ? '0' : '1').join('');
+  const diffs = Array.from(R).filter((x, i) => x !== O[i]).length;
+  const steps = ['One card alone', 'Combine with XOR', 'Break one bit'];
+  let h = `<div class="kicker">Learn · step ${st + 1} of 3</div><h2 class="h" id="h" tabindex="-1">See ${T('xor')} at work</h2>
+<div class="tour" role="group" aria-label="Tour steps">${steps.map((t, i) => `<button type="button" class="btn small${i === st ? '' : ' ghost'}" data-act="tour:${i}" aria-pressed="${i === st}">${i + 1}. ${t}</button>`).join('')}</div>`;
+  const lead = [
+    `Card A on its own. About half its ${n} bits are 1, in no pattern. Without Card B it says nothing about the secret.`,
+    `XOR compares the cards bit by bit: different bits give 1, equal bits give 0. The result is the secret, exactly.`,
+    `Tap any bit of Card A to flip it, like a single typo. The result changes in exactly that place.`][st];
+  h += `<p class="lead">${lead}</p><p class="muted small" style="margin:-10px 0 14px">Showing ${src.label}${src.o.kind === 'words' ? ' (entropy bits; the checksum is left out)' : ''}. ${src.demo ? `<button type="button" class="link" data-act="ex-new">New demo split</button>` : ''}</p>`;
+  const grid = (name, bits, cls, flip) => `<div class="gbox ${cls}"${cls === 'dim' ? ' aria-hidden="true"' : ''}><h4><span>${name}</span><span class="muted">${Array.from(bits).filter(x => x === '1').length} of ${n} are 1</span></h4><div class="bits" data-grid="${name}">${Array.from(bits, (x, i) => flip ? `<button type="button" class="bit${x === '1' ? ' one' : ''}${S.ex.flips.has(i) ? ' diff' : ''}" data-act="flip" data-i="${i}" aria-label="Bit ${i + 1}: ${x}. Flip"></button>` : `<span class="bit${x === '1' ? ' one' : ''}${cls.includes('res') && x !== O[i] ? ' diff' : ''}" data-i="${i}"></span>`).join('')}</div></div>`;
+  h += `<div class="grids" role="group" aria-label="Bit grids for Card A, Card B, their XOR and the secret">
+${grid('Card A', A, '', st === 2)}${grid('Card B', Bb, st === 0 ? 'dim' : '')}${grid('Card A ⊕ Card B', R, st === 0 ? 'dim' : 'res')}${grid('The secret', O, st === 0 ? 'dim' : '')}</div>
+<p class="bitinfo" id="bitinfo">${st === 0 ? 'Hover or focus a bit to read it.' : 'Hover or focus a bit to see how it combines.'}</p>`;
+  if (st >= 1) h += `<p style="font-weight:650;color:${diffs ? 'var(--err)' : 'var(--ok)'}">${diffs ? `✕ ${diffs} bit${diffs === 1 ? '' : 's'} differ${diffs === 1 ? 's' : ''}. ${src.o.kind === 'words' ? 'The words would change, and the checksum would probably fail.' : 'This would recover a different, unrelated key.'}` : `✓ All ${n} bits match the secret.`}</p>`;
+  if (st === 2 && S.ex.flips.size) h += btn('ex-reset', 'Undo all flips', 'small');
+  h += `<div class="foot">${st > 0 ? btn('tour:' + (st - 1), '← Back', 'ghost') : btn('nav:home', '← All options', 'ghost')}${S.ex.from && NEXT.k !== 'back-from' ? btn('back-from', 'Back to your practice backup', 'small') : ''}${btn(NEXT.k, esc(NEXT.l) + ' →')}</div>`;
+  return h;
+}
+
+/* ---------- guide panel ---------- */
+const ABOUT = {
+  home: 'Pick what you want to do. Each option is a short guided path, and the highlighted button is always the recommended next step.',
+  pick: 'Practice secrets are made fresh in this tab from your device’s random generator. They are never saved or sent.',
+  split: 'Each bit of Card A is combined with the same bit of Card B. Either card alone is random noise. Both together give the secret back exactly.',
+  save: 'The cards are only as safe as where they are kept. Use separate places, and ideally separate people.',
+  proof: 'Shows: the cards combine to the committed original. Doesn’t show: that anyone stored a card, or that a wallet holds funds.',
+  rehearse: 'A rehearsal is the only check here that the cards really recover the secret. Real recovery should also compare an address you saved separately.',
+  done: 'Finishing clears every practice value from this tab.',
+  check: 'A holder needs only their own card. A reviewer needs only the public proof. Neither should ever see both cards.',
+  recover: 'Two valid cards always combine to something. Comparing the address with one you recorded separately is what confirms it is the right secret.',
+  cleared: 'Clearing removes practice values from this tab only. It cannot reach files, printouts or screenshots saved elsewhere.',
+  explore: 'XOR is reversible: Card A ⊕ Card B gives the secret, and the secret ⊕ Card A gives Card B. That is why a single wrong bit matters.'
+};
+function vGuide() {
+  const v = S.view, b = B();
+  let title = { cleared: 'Cleared', home: 'Start here', backup: 'Practice backup', check: 'Check', recover: 'Recover', explore: 'Learn how it works' }[v];
+  let list = '', pos = '';
+  if (v === 'backup') {
+    list = `<ol class="gsteps" aria-label="Steps">${STEPS.map((s, i) => { const d = stepDone(s.id), c = b.step === s.id, sk = s.id === 'proof' && proofSkipped(); return `<li class="${d ? 'done' : ''} ${c ? 'cur' : ''} ${sk ? 'skip' : ''}"><span class="ic" aria-hidden="true">${d ? (sk ? '–' : '✓') : i + 1}</span>${stepReach(s.id) ? `<button type="button" data-act="go:${s.id}"${c ? ' aria-current="step"' : ''}>${s.t}</button>` : `<span>${s.t}</span>`}<span class="sr">${d ? (sk ? ', skipped' : ', done') : c ? ', current' : ''}</span></li>`; }).join('')}</ol>`;
+    const done = STEPS.filter(s => stepDone(s.id)).length;
+    pos = `${done} of 5 done`;
+  } else if (v === 'explore') pos = `Step ${S.ex.step + 1} of 3`;
+  const nk = NEXT.k, nl = nk === 'none' ? NEXT.l : NEXT.l;
+  const nextBtn = nk === 'busy' ? `<p class="muted" style="margin:0">${esc(nl)}</p>` : `<button type="button" class="btn next" data-act="next-hint"><span>${esc(nl)}</span><span aria-hidden="true">→</span></button>`;
+  const back = S.ex.from && v === 'explore' ? `<button type="button" class="link gback" data-act="back-from">↩ Back to your practice backup</button>` : '';
+  const aboutKey = v === 'backup' ? b.step : v;
+  return `<div class="gpanel${S.guideOpen ? ' open' : ''}">
+<button type="button" class="gtoggle" data-act="guide-toggle" aria-expanded="${S.guideOpen}" aria-controls="gbody"><span class="gt"><span class="kicker">${esc(title)}${pos ? ' · ' + pos : ''}</span><span class="gn">${S.guideOpen ? 'Your guide' : nk === 'none' || nk === 'busy' ? esc(nl) : 'Next: ' + esc(nl)}</span></span><span class="muted small" style="flex:none">${S.guideOpen ? 'Hide ▾' : 'Guide ▴'}</span></button>
+<div class="gbody" id="gbody"><div class="gintro"><div class="kicker">${pos || 'Your guide'}</div><h2 style="font-size:19px;margin:2px 0 0">${esc(title)}</h2></div>${list || '<div style="height:12px"></div>'}${back}
+<div class="kicker" style="margin-bottom:6px">Next</div>${nextBtn}
+<div class="gabout"><h3>About this step</h3><p>${ABOUT[aboutKey]}</p></div>
+${hasData() && v !== 'home' && v !== 'cleared' ? `<div class="gabout">${btn('clear', 'Start over and clear practice data', 'small ghost')}</div>` : ''}</div></div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const ae = document.activeElement;
+  const keep = ae && ae.id && ae.tagName === 'TEXTAREA' ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
+  const keepAct = ae && ae.dataset && ae.dataset.act ? ae.dataset.act : null;
+  const keepGuide = ae && ae.closest && !!ae.closest('#guide');
+  NEXT = nextAction(); USED = new Set();
+  let html;
+  switch (S.view) {
+    case 'home': html = vHome(); break;
+    case 'cleared': html = vCleared(); break;
+    case 'backup': html = ({ pick: vPick, split: vSplit, save: vSave, proof: vProof, rehearse: vRehearse, done: vDone })[B().step](); break;
+    case 'check': html = vCheck(); break;
+    case 'recover': html = vRecover(); break;
+    case 'explore': html = vExplore(); break;
+  }
+  $('main').innerHTML = html;
+  const navs = [['home', 'Home'], ['backup', 'Backup'], ['check', 'Check'], ['recover', 'Recover'], ['explore', 'Learn']];
+  $('nav').innerHTML = navs.map(([k, l]) => `<button type="button" data-act="nav:${k}"${S.view === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  $('modes').innerHTML = [['simple', 'Simple'], ['expert', 'Expert']].map(([k, l]) => `<button type="button" data-act="mode:${k}" aria-pressed="${S.mode === k}">${l}</button>`).join('');
+  $('guide').innerHTML = vGuide();
+  if (!$('printcard').innerHTML) document.title = normalTitle();
+  // focus management
+  const f = S.focus; S.focus = null; S.nudge = false;
+  if (f === 'h') { const h = $('h'); if (h) h.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); return; }
+  if (f === 'primary' && $('primary')) { $('primary').focus({ preventScroll: true }); $('primary').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+  if (f && f.startsWith('#') && document.querySelector(f)) { document.querySelector(f).focus(); return; }
+  if (keep && $(keep.id)) { const t = $(keep.id); t.focus({ preventScroll: true }); try { t.setSelectionRange(keep.s, keep.e); } catch (_) {} return; }
+  if (keepAct) {
+    const root = keepGuide ? $('guide') : $('main');
+    const el = root.querySelector(`[data-act="${CSS.escape(keepAct)}"]`);
+    if (el) { el.focus({ preventScroll: true }); return; }
+    if ($('primary')) { $('primary').focus({ preventScroll: true }); return; }
+    const h = $('h'); if (h) h.focus({ preventScroll: true });
+  }
+}
+function announce(t) { const l = $('live'); l.textContent = ''; requestAnimationFrame(() => { l.textContent = t; }); }
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
+function go(view) { S.view = view; S.focus = 'h'; S.nudge = true; closePop(); render(); }
+function goStep(id) {
+  if (id !== 'done' && !stepReach(id)) { toast(whyNot(id)); return; }
+  if (id === 'done' && !splitOk()) { toast(whyNot('save')); return; }
+  S.view = 'backup'; B().step = id; S.focus = 'h'; S.nudge = true; render();
+}
+// Overwrite secret bytes before dropping them. BigInt keys and strings cannot be overwritten in JavaScript; they are dropped.
+function wipe(x) { if (x && x.ent) x.ent.fill(0); if (x && x.words) x.words.fill(''); }
+function hasData() {
+  return !!(B().orig || S.ex.demo || S.chk.what || Object.values(S.f).some(Boolean) || Object.values(S.res).some(Boolean));
+}
+function clearAll() {
+  const b = B();
+  [b.orig, b.split && b.split.a, b.split && b.split.b, S.ex.demo && S.ex.demo.o, S.ex.demo && S.ex.demo.a, S.ex.demo && S.ex.demo.b,
+    S.res.reh && S.res.reh.s, S.res.rec && S.res.rec.s, S.res.chk && S.res.chk.s].forEach(wipe);
+  document.querySelectorAll('textarea').forEach(t => { t.value = ''; });
+  endPrint(); closePop();
+  S.bk = freshBackup(); S.f = {}; S.fe = {}; S.res = {}; S.recShow = false; S.chk = { what: null, proof: null };
+  S.ex = { step: 0, flips: new Set(), demo: null, from: null };
+}
+function readField(id) { const el = $(id); if (el) S.f[id] = el.value; return S.f[id] || ''; }
+
+function runRecover(ctx) {
+  const r = combine(readField(ctx + '-a'), readField(ctx + '-b'));
+  delete S.fe[ctx + '-a']; delete S.fe[ctx + '-b'];
+  if (r.e) {
+    if (r.e.a) S.fe[ctx + '-a'] = errHtml(r.e.a, ctx + '-a', 'Card A');
+    if (r.e.b) S.fe[ctx + '-b'] = errHtml(r.e.b, ctx + '-b', 'Card B');
+    S.res[ctx] = null;
+    S.focus = '#' + ctx + (r.e.a ? '-a' : '-b');
+    announce('Please fix ' + (r.e.a && r.e.b ? 'both cards.' : r.e.a ? 'Card A.' : 'Card B.'));
+    return;
+  }
+  if (r.mix) { S.res[ctx] = { mix: r.mix }; announce(r.mix); return; }
+  if (ctx === 'reh') {
+    const ok = sameS(r.s, B().orig);
+    S.res.reh = { ok, s: r.s };
+    announce(ok ? 'Recovered. The cards rebuild your original.' : 'These cards don’t rebuild your original.');
+    if (ok) { S.focus = 'primary'; S.nudge = true; }
+  } else {
+    S.res.rec = { ok: true, s: r.s }; S.recShow = false;
+    announce('Recovered. Compare the address with one you recorded separately.');
+    S.focus = 'primary';
+  }
+}
+
+function simulate(target, after) {
+  // target: object with busy/stage; after(): finalize
+  const total = 4, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 520;
+  let i = 0;
+  const tick = () => {
+    i++;
+    if (i < total) { target.stage = i; render(); setTimeout(tick, ms); }
+    else { after(); render(); }
+  };
+  setTimeout(tick, ms);
+}
+
+function act(k, el) {
+  closePop(); $('toast').classList.remove('on');
+  if (k.startsWith('nav:')) { const v = k.slice(4); if (v === 'explore') S.ex.from = null; go(v); return; }
+  if (k.startsWith('go:')) { goStep(k.slice(3)); return; }
+  if (k.startsWith('mode:')) { S.mode = k.slice(5); render(); announce(S.mode === 'expert' ? 'Expert view: advanced details are shown.' : 'Simple view.'); return; }
+  if (k.startsWith('tour:')) { S.ex.step = +k.slice(5); S.focus = 'h'; render(); return; }
+  const b = B();
+  switch (k) {
+    case 'start-backup': S.view = 'backup'; if (!b.orig) b.step = 'pick'; S.focus = 'h'; S.nudge = true; break;
+    case 'resume': S.view = 'backup'; S.focus = 'h'; S.nudge = true; break;
+    case 'create': b.orig = newSecret(b.kind, b.size); b.split = null; resetAfterSplit(); announce('Practice secret created.'); S.focus = 'primary'; S.nudge = true; break;
+    case 'clear':
+      $('more').open = false;
+      if (!hasData()) { toast('Nothing to clear. No practice data is in this tab.'); return; }
+      $('cleardlg').showModal(); return;
+    case 'clear-cancel': $('cleardlg').close(); return;
+    case 'clear-confirm': $('cleardlg').close(); clearAll(); S.view = 'cleared'; S.cleared = 'clear'; S.focus = 'h'; announce('Practice data cleared.'); break;
+    case 'newkey255': b.orig = mkKey(randKey(E2)); b.split = null; resetAfterSplit(); announce('New practice key below 2^255.'); S.focus = 'primary'; S.nudge = true; break;
+    case 'split': {
+      if (b.orig.kind === 'key' && b.proofType === 'compact' && b.orig.v >= E2) { toast('This key is 2^255 or larger. Draw a new key below 2^255 first.'); return; }
+      const redraw = !!b.split;
+      b.split = splitSecret(b.orig, b.orig.kind === 'key' && b.proofType === 'compact'); resetAfterSplit();
+      announce(redraw ? 'Cards redrawn. Save them again.' : 'Split into Card A and Card B.'); S.focus = 'primary'; S.nudge = true; break;
+    }
+    case 'show-a': case 'show-b': b.show = k.slice(-1); S.focus = 'primary'; break;
+    case 'hide': b.show = null; break;
+    case 'saved-a': case 'saved-b': b.saved[k.slice(-1)] = true; b.show = null; announce(`Card ${k.slice(-1).toUpperCase()} marked as saved.`); S.focus = 'primary'; S.nudge = true; break;
+    case 'print-a': case 'print-b': printCard(k.slice(-1)); return;
+    case 'method-vxor': b.method = 'vxor'; S.focus = 'primary'; break;
+    case 'build': b.proof = { busy: true, stage: 0 }; b.verify = null; announce('Building the public proof.'); simulate(b.proof, () => { if (B().proof && B().proof.busy) { B().proof = { ok: true }; announce('Public proof built.'); S.focus = S.view === 'backup' && B().step === 'proof' ? 'primary' : null; S.nudge = true; } }); break;
+    case 'verify': b.verify = { busy: true, stage: 0 }; simulate(b.verify, () => { if (B().verify && B().verify.busy) { B().verify = { ok: true }; announce('Reviewer check passed.'); } }); break;
+    case 'fill-a': case 'fill-b': { const c = k.slice(-1); S.f['reh-' + c] = cardText(b.split[c]); delete S.fe['reh-' + c]; S.res.reh = null; S.focus = '#reh-' + c; break; }
+    case 'typo': {
+      const s = b.split.b; let t;
+      if (s.kind === 'words') { const w = s.words.slice(), i = Math.floor(Math.random() * w.length); let r; do r = WORDS[randBytes(2).reduce((x, y) => x * 256 + y) % 2048]; while (r === w[i]); w[i] = r; t = w.join(' '); toast(`Card B now has a typo in word ${i + 1}. Try recovering.`); }
+      else { const h = s.hex.split(''), i = Math.floor(Math.random() * 64); const c = '0123456789abcdef'.replace(h[i], ''); h[i] = c[randBytes(1)[0] % 15]; t = groups(h.join('')).join(' '); toast(`Card B now has a typo at character ${i + 1}. Try recovering.`); }
+      S.f['reh-b'] = t; delete S.fe['reh-b']; S.res.reh = null; if (!S.f['reh-a']) S.f['reh-a'] = cardText(b.split.a); S.focus = 'primary'; break;
+    }
+    case 'other': {
+      const o = b.orig.kind === 'words' ? mkWords(randBytes(b.orig.ent.length)) : mkKey(randKey(N));
+      S.f['reh-b'] = cardText(o); delete S.fe['reh-b']; S.res.reh = null; if (!S.f['reh-a']) S.f['reh-a'] = cardText(b.split.a);
+      toast('Card B is now a valid card from a different split. Try recovering.'); S.focus = 'primary'; break;
+    }
+    case 'recover': runRecover('reh'); break;
+    case 'rec': runRecover('rec'); break;
+    case 'rec-show': S.recShow = true; S.focus = 'primary'; break;
+    case 'rec-hide': S.recShow = false; break;
+    case 'rec-clear': S.f['rec-a'] = ''; S.f['rec-b'] = ''; S.res.rec = null; S.recShow = false; S.focus = '#rec-a'; announce('Both cards cleared.'); break;
+    case 'fix': {
+      const fld = el.dataset.field, t = tokens(readField(fld)); t[+el.dataset.i] = el.dataset.w; S.f[fld] = t.join(' ');
+      delete S.fe[fld]; S.res[fld.split('-')[0]] = null; S.focus = '#' + fld; announce('Replaced with ' + el.dataset.w + '.'); break;
+    }
+    case 'finish': clearAll(); S.view = 'cleared'; S.cleared = 'finish'; S.focus = 'h'; announce('Practice backup finished. Practice data cleared.'); break;
+    case 'ex-from': S.ex.from = { step: b.step }; S.ex.step = 1; S.ex.flips.clear(); S.view = 'explore'; S.focus = 'h'; S.nudge = true; break;
+    case 'back-from': { const st = S.ex.from ? S.ex.from.step : 'split'; S.ex.from = null; S.ex.flips.clear(); goStep(stepReach(st) || st === 'done' ? st : 'pick'); return; }
+    case 'tour-next': S.ex.step = Math.min(2, S.ex.step + 1); S.focus = 'h'; S.nudge = true; break;
+    case 'flip': { const i = +el.dataset.i; S.ex.flips.has(i) ? S.ex.flips.delete(i) : S.ex.flips.add(i); render(); const nb = $('main').querySelector(`[data-act="flip"][data-i="${i}"]`); if (nb) nb.focus({ preventScroll: true }); return; }
+    case 'ex-reset': S.ex.flips.clear(); S.focus = 'h'; break;
+    case 'ex-new': S.ex.demo = null; S.ex.flips.clear(); break;
+    case 'check-card': {
+      const r = parseCard(readField('chk-a')); delete S.fe['chk-a'];
+      if (!r.ok) { S.fe['chk-a'] = errHtml(r, 'chk-a', 'Your card'); S.res.chk = null; S.focus = '#chk-a'; announce('This card has a problem.'); }
+      else { S.res.chk = r; announce('This card is well-formed.'); S.focus = 'primary'; }
+      break;
+    }
+    case 'chk-done': S.f['chk-a'] = ''; S.res.chk = null; S.focus = '#chk-a'; break;
+    case 'verify-session': S.chk.proof = { busy: true, stage: 0 }; simulate(S.chk.proof, () => { if (S.chk.proof && S.chk.proof.busy) { S.chk.proof = { ok: true }; announce('The proof checks out.'); S.focus = S.view === 'check' ? 'primary' : null; } }); break;
+    case 'next-hint': {
+      S.guideOpen = false;
+      if (NEXT.k === 'none') { const fs = document.querySelector('#chkpick input'); if (fs) fs.focus(); toast('Choose an option to continue.'); render(); if (fs) document.querySelector('#chkpick input').focus(); return; }
+      if (NEXT.k === 'busy') return;
+      const p = $('primary');
+      if (NEXT.k === 'link-review') { if (p) p.click(); return; }
+      act(NEXT.k, p); return;
+    }
+    case 'guide-toggle': S.guideOpen = !S.guideOpen; S.focus = '.gtoggle'; break;
+    case 'theme': { const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark'); document.documentElement.dataset.theme = dark ? 'light' : 'dark'; $('more').open = false; return; }
+    case 'about': $('more').open = false; $('aboutdlg').showModal(); return;
+    case 'about-close': $('aboutdlg').close(); return;
+    case 'busy': case 'none': return;
+    default: return;
+  }
+  render();
+}
+
+// Same naming as the full app (labelOf / fileStem in HatXOR 7.8.0): "Share A - Set <label> - Route 1".
+// Print-to-PDF names the file after the page title. The label is random per split, never derived from a secret.
+const normalTitle = () => 'HatXOR · ' + ({ cleared: 'Cleared', home: 'Start', backup: 'Practice backup', check: 'Check', recover: 'Recover', explore: 'Learn' }[S.view]) + ' (prototype)';
+const fileStem = c => `Share ${c.toUpperCase()} - Set ${B().split.id} - Route 1`;
+function preparePrint(c) {
+  const sp = B().split;
+  if (!c || !sp || S.view !== 'backup' || B().step !== 'save') return false;
+  const s = sp[c], C = c.toUpperCase();
+  $('printcard').innerHTML = `<h1>HatXOR practice card · Card ${C} (Share ${C})</h1><p>For Holder ${C} · Set ${sp.id} · Route 1. Practice only, not a real wallet.</p><p>Recovery needs Card A and Card B from the same set.</p>${s.kind === 'words' ? `<ol>${s.words.map(w => `<li>${esc(w)}</li>`).join('')}</ol>` : `<p style="font-family:Menlo,monospace;font-size:16pt">${groups(s.hex).join(' ')}</p>`}`;
+  document.title = fileStem(c);
+  document.body.classList.add('printing');
+  return true;
+}
+function endPrint() { document.body.classList.remove('printing'); $('printcard').innerHTML = ''; document.title = normalTitle(); }
+// The browser's own Print command (Cmd+P) prints the card on screen, if one is shown, under the same name.
+window.addEventListener('beforeprint', () => { if (!$('printcard').innerHTML) preparePrint(B().show); });
+window.addEventListener('afterprint', endPrint);
+function printCard(c) {
+  if (!preparePrint(c)) return;
+  try { window.print(); } catch (err) { endPrint(); throw err; }
+}
+
+/* ---------- glossary popover ---------- */
+let popFor = null;
+function closePop() { const p = $('pop'); if (!p.hidden) { p.hidden = true; if (popFor) popFor.setAttribute('aria-expanded', 'false'); popFor = null; } }
+function openPop(el) {
+  const g = GLOSS[el.dataset.term], p = $('pop');
+  if (popFor === el) { closePop(); return; }
+  closePop();
+  p.innerHTML = `<b>${g[0]}</b>${g[1]}`; p.hidden = false; popFor = el; el.setAttribute('aria-expanded', 'true');
+  el.setAttribute('aria-describedby', 'pop');
+  const r = el.getBoundingClientRect(), w = Math.min(300, innerWidth - 24);
+  p.style.maxWidth = w + 'px';
+  const left = Math.max(12, Math.min(r.left + scrollX, scrollX + innerWidth - w - 12));
+  p.style.left = left + 'px'; p.style.top = (r.bottom + scrollY + 8) + 'px';
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const term = e.target.closest('.term');
+  if (term) { e.preventDefault(); openPop(term); return; }
+  if (!e.target.closest('#pop')) closePop();
+  if (!e.target.closest('#more')) $('more').open = false;
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  if (t.getAttribute('aria-disabled') === 'true') { toast(t.dataset.why || 'Not available yet.'); return; }
+  act(t.dataset.act, t);
+});
+document.addEventListener('change', e => {
+  const t = e.target, b = B();
+  if (t.name === 'kind') b.kind = t.value;
+  else if (t.name === 'size') b.size = +t.value;
+  else if (t.name === 'method') { b.method = t.value; }
+  else if (t.name === 'ptype') { b.proofType = t.value; b.proof = null; b.verify = null; }
+  else if (t.name === 'chk') { S.chk.what = t.value; S.nudge = true; }
+  else return;
+  S.focus = `input[name="${t.name}"][value="${t.value}"]`;
+  render();
+  const el = document.querySelector(S.focus || `input[name="${t.name}"][value="${t.value}"]`) || document.querySelector(`input[name="${t.name}"][value="${t.value}"]`);
+  if (el) el.focus({ preventScroll: true });
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.field; if (!f) return;
+  S.f[f] = e.target.value;
+  const ctx = f.split('-')[0];
+  if (S.fe[f] || S.res[ctx]) { delete S.fe[f]; S.res[ctx] = null; if (ctx === 'rec') S.recShow = false; render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('pop').hidden) { const f = popFor; closePop(); if (f) f.focus(); } else if ($('more').open) { $('more').open = false; $('more').querySelector('summary').focus(); } }
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.dataset && e.target.dataset.field) {
+    e.preventDefault(); const ctx = e.target.dataset.field.split('-')[0];
+    act(ctx === 'reh' ? 'recover' : ctx === 'rec' ? 'rec' : 'check-card');
+  }
+});
+function bitHover(e) {
+  const c = e.target.closest && e.target.closest('.bit'); if (!c) return;
+  const i = +c.dataset.i, grids = document.querySelectorAll('.bits');
+  document.querySelectorAll('.bit.hl').forEach(x => x.classList.remove('hl'));
+  grids.forEach(g => { const x = g.children[i]; if (x) x.classList.add('hl'); });
+  const v = [...grids].map(g => g.children[i] && g.children[i].classList.contains('one') ? 1 : 0);
+  const info = $('bitinfo'); if (!info) return;
+  info.textContent = S.ex.step === 0 ? `Bit ${i + 1} of Card A is ${v[0]}.` : `Bit ${i + 1}: Card A ${v[0]} ⊕ Card B ${v[1]} = ${v[2]}  ·  secret ${v[3]}${v[2] === v[3] ? '  ✓' : '  ✕'}`;
+}
+document.addEventListener('mouseover', bitHover);
+document.addEventListener('focusin', bitHover);
+window.addEventListener('resize', closePop);
+document.addEventListener('visibilitychange', () => {});
+
+/* self-test of the primitives, so a broken build cannot pass silently */
+(function selfTest() {
+  const ok = hex(sha256(new TextEncoder().encode('abc'))) === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+    && entToWords(new Uint8Array(16)).join(' ') === 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+    && WORDS.length === 2048;
+  if (!ok) { document.body.innerHTML = '<p style="padding:24px">Self-test failed. This copy of the prototype is damaged.</p>'; throw new Error('self-test'); }
+})();
+window.HX = { S, sha256, entToWords, parseCard, combine, splitSecret, mkWords, mkKey, nextAction: () => nextAction(), render, hex };
+render();
+</script>
+</body>
+</html>

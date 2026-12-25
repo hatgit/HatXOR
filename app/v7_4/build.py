@@ -4,7 +4,8 @@ from hashlib import sha256
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-source = (root/'hatxor_v7_3.html').read_bytes()
+(root/'editions').mkdir(exist_ok=True)
+source = (root/'editions/hatxor_v7_3.html').read_bytes()
 if sha256(source).hexdigest() != '7734f8e12ad941fd87126a2ffc3ce8a85d13d1f726980ace2253723e61938761':
     raise ValueError('Expected archived 7.3')
 s = source.decode()
@@ -82,4 +83,4 @@ patch("f.contentWindow.addEventListener('keydown',hideShortcut,true);",
       "f.contentWindow.addEventListener('keydown',hideShortcut,true);watchNative(f.contentWindow);")
 patch('The browser controls when the page becomes hidden.',
       'The browser controls when the page becomes hidden. For two seconds after a file picker, download or print request, the first hide covers the screen and retains the demo. This can include a tab switch.')
-(root/'hatxor_v7_4.html').write_text(s)
+(root/'editions/hatxor_v7_4.html').write_text(s)

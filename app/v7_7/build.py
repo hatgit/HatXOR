@@ -16,7 +16,8 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-raw = (root/'hatxor_v7_6.html').read_bytes()
+(root/'editions').mkdir(exist_ok=True)
+raw = (root/'editions/hatxor_v7_6.html').read_bytes()
 if sha256(raw).hexdigest() != 'df4cdd0579182f31cbb89ed06c351ecb45e17ddd117938d15019f3f2df606303':
     raise ValueError('Expected archived HatXOR 7.6.0')
 s = raw.decode()
@@ -205,7 +206,7 @@ lab('blob/main/paper/vxs_paper_draft_v3_6_2.pdf', 'blob/main/paper/vxs_paper_dra
 lab('blob/main/paper/vxs_paper_draft_v3_6_2.tex', 'blob/main/paper/vxs_paper_draft_v3_7.tex')
 lab('blob/main/paper/vxs_overleaf_v3_6_2.zip', 'blob/main/paper/vxs_overleaf_v3_7.zip')
 
-(root/'hatxor_v7_7.html').write_text(s)
+(root/'editions/hatxor_v7_7.html').write_text(s)
 
 # ---------------------------------------------------------------- standalone verifier
 base = s

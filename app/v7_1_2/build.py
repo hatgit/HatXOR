@@ -5,6 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 
 def read(name):
     return (here/name).read_text(encoding='utf8')
@@ -104,7 +105,7 @@ def guided(s):
     return one(s,"$('tourIssue').onclick=",read('mismatch.js')+"$('tourIssue').onclick=")
 
 def render():
-    source = (root/'xor_key_share_map_v7_1_1.html').read_bytes()
+    source = (root/'editions/xor_key_share_map_v7_1_1.html').read_bytes()
     if hashlib.sha256(source).hexdigest()!='d3058730477f9074e921302a066c401351f6b11b5a5ec827890781e8b13d792e':
         raise ValueError('Rebuild v7.1.1 before updating')
     s = source.decode()
@@ -141,4 +142,4 @@ def render():
     return one(s,'@@FRAME@@',json.dumps(c,ensure_ascii=False).replace('<',r'\u003c'))
 
 if __name__=='__main__':
-    (root/'xor_key_share_map_v7_1_2.html').write_text(render(),encoding='utf8')
+    (root/'editions/xor_key_share_map_v7_1_2.html').write_text(render(),encoding='utf8')

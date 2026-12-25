@@ -11,7 +11,8 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-raw = (root/'hatxor_v7_5_1.html').read_bytes()
+(root/'editions').mkdir(exist_ok=True)
+raw = (root/'editions/hatxor_v7_5_1.html').read_bytes()
 if sha256(raw).hexdigest() != 'f68b2015c5c838cf8d67d5257a6b1e65f89895167022cd8332903335919095b8':
     raise ValueError('Expected archived HatXOR 7.5.1')
 s = raw.decode()
@@ -70,4 +71,4 @@ for name in ('vxs_paper_draft_v{}.tex', 'vxs_overleaf_v{}.zip'):
     lab('blob/main/paper/' + name.format('3_5_2'), 'blob/main/paper/' + name.format('3_6_1'))
 
 if __name__ == '__main__':
-    (root/'hatxor_v7_5_2.html').write_text(s)
+    (root/'editions/hatxor_v7_5_2.html').write_text(s)

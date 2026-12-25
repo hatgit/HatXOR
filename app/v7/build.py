@@ -5,6 +5,7 @@ from pathlib import Path
 
 base=Path(__file__).resolve().parent
 root=base.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 def read(name):
     return (base/name).read_text(encoding='utf8')
 def pinned(path,digest):
@@ -63,6 +64,6 @@ def render():
         src=src.replace(mark,v)
     return src
 if __name__=='__main__':
-    out=root/'xor_key_share_map_v7.html'
+    out=root/'editions/xor_key_share_map_v7.html'
     out.write_text(render(),encoding='utf8')
     print(out.name,out.stat().st_size,'bytes')

@@ -3,9 +3,10 @@ from pathlib import Path
 from hashlib import sha256
 here=Path(__file__).resolve().parent
 root=here.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 def read(name):
     return (here/name).read_text()
-raw=(root/'hatxor_v7_4.html').read_bytes()
+raw=(root/'editions/hatxor_v7_4.html').read_bytes()
 if sha256(raw).hexdigest()!='8e5077807f736dd56ef7d84acaa51d1c35666119878d65cd9740fc9c37730984':
     raise ValueError('Expected archived HatXOR 7.4')
 base=s=raw.decode()
@@ -89,7 +90,7 @@ patch("  let msg=error?'The address", "  let msg=localAddress&&!error?'Local com
 patch("if(!withReference){t.address=got;", "if(!withReference){t.address=originalAddress;")
 patch("$('pass').value=pass;$('expectedAddress').value=ref;", """$('pass').value=pass;$('expectedAddress').value=ref||t.address||'';
   localAddress=!ref&&!!t.address;addressHelp();""")
-(root/'hatxor_v7_5.html').write_text(s)
+(root/'editions/hatxor_v7_5.html').write_text(s)
 
 # Package only the public verification and single-card opening code.
 def section(start,end):
@@ -116,4 +117,4 @@ for role in ('public','private'):
 <label>Scanned text · one part per line<textarea id="{role}Text" maxlength="6000" autocomplete="off" spellcheck="false" autocapitalize="none"></textarea></label>
 <button id="{role}Add">Add parts</button> <button id="{role}Reset">Clear transfer</button></details>'''
     v=v.replace('@@'+role+'QR@@',fragment)
-(root/'hatxor_verify_v7_5.html').write_text(v)
+(root/'editions/hatxor_verify_v7_5.html').write_text(v)

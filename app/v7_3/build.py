@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 here=Path(__file__).resolve().parent
 root=here.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 
 def one(s,a,b):
     if s.count(a)!=1:
@@ -13,7 +14,7 @@ def read(name):
     return (here/name).read_text()
 
 def render():
-    raw=(root/'hatxor_v7_2_2.html').read_bytes()
+    raw=(root/'editions/hatxor_v7_2_2.html').read_bytes()
     if hashlib.sha256(raw).hexdigest()!='a38c7603597d401f63d765e7a8199c91df4eb9b85734349b9c0dc45bdd49428a':
         raise ValueError('Expected frozen HatXOR 7.2.2')
     s=raw.decode()
@@ -68,4 +69,4 @@ def render():
     return s
 
 if __name__=='__main__':
-    (root/'hatxor_v7_3.html').write_text(render())
+    (root/'editions/hatxor_v7_3.html').write_text(render())

@@ -5,6 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 
 def read(name):
     return (here/name).read_text(encoding='utf8')
@@ -114,7 +115,7 @@ function discardLesson(){
     return one(s,'mapFour(5);loss();',read('wizard.js')+'\nmapFour(5);loss();')
 
 def render():
-    raw=(root/'xor_key_share_map_v7_1_2.html').read_bytes()
+    raw=(root/'editions/xor_key_share_map_v7_1_2.html').read_bytes()
     if hashlib.sha256(raw).hexdigest()!='21ebe8104d51e80e8bcc0186ed57ec695fd2565c91c48a12815f55fe110dc2b7':
         raise ValueError('Expected frozen 7.1.2 source')
     s=raw.decode()
@@ -126,4 +127,4 @@ def render():
     return one(s,'@@FRAME@@',json.dumps(classic(c),ensure_ascii=False).replace('<',r'\u003c'))
 
 if __name__=='__main__':
-    (root/'xor_key_share_map_v7_2.html').write_text(render(),encoding='utf8')
+    (root/'editions/xor_key_share_map_v7_2.html').write_text(render(),encoding='utf8')

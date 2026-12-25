@@ -3,8 +3,9 @@ from pathlib import Path
 from hashlib import sha256
 
 root = Path(__file__).resolve().parents[2]
+(root/'editions').mkdir(exist_ok=True)
 def render():
-    source = (root/'xor_key_share_map_v7_1.html').read_bytes()
+    source = (root/'editions/xor_key_share_map_v7_1.html').read_bytes()
     if sha256(source).hexdigest() != '5715b006b32a05d9cf7c2755fa026af38217c180ddd65e834de32dba58e568f6':
         raise ValueError('Rebuild v7.1 first with python3 -B app/v7_1/build.py')
     html = source.decode()
@@ -74,6 +75,6 @@ function resetResults(){""")
     return html
 
 if __name__ == '__main__':
-    out = root/'xor_key_share_map_v7_1_1.html'
+    out = root/'editions/xor_key_share_map_v7_1_1.html'
     out.write_text(render(), encoding='utf8')
     print(out.name, out.stat().st_size, 'bytes')

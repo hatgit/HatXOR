@@ -18,7 +18,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-raw = (root/'hatxor_v7_7.html').read_bytes()
+raw = (root/'editions/hatxor_v7_7.html').read_bytes()
 if sha256(raw).hexdigest() != 'ba5f443ab74101ee69f070f5759d155b4943ff279978457333be011b5a7b4da6':
     raise ValueError('Expected archived HatXOR 7.7.0')
 s = raw.decode()

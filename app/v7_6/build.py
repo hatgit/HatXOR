@@ -17,7 +17,8 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-raw = (root/'hatxor_v7_5_2.html').read_bytes()
+(root/'editions').mkdir(exist_ok=True)
+raw = (root/'editions/hatxor_v7_5_2.html').read_bytes()
 if sha256(raw).hexdigest() != '8948e5cc2857fa6d3dac5bbd721032fa32377ff1df93e9a79c41a8d5bf668a40':
     raise ValueError('Expected archived HatXOR 7.5.2')
 s = raw.decode()
@@ -152,4 +153,4 @@ $('recover').addEventListener('input',drawWitness);
 $('applyPublished').addEventListener('click',drawWitness);""")
 
 if __name__ == '__main__':
-    (root/'hatxor_v7_6.html').write_text(s)
+    (root/'editions/hatxor_v7_6.html').write_text(s)

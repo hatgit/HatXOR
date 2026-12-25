@@ -2,7 +2,7 @@
 
 Use a dedicated Vercel project at `hatxor.stevenhatzakis.com`. Link there with a normal anchor from the main site. Keep the link free of campaign tags. Avoid an iframe, reverse proxy through the existing app, shared layouts, middleware and service workers. The static project has no WordPress or React dependency. The two self-contained downloads retain their published 7.7.0 hashes.
 
-## Prepare the five files
+## Prepare the six files
 
 From the HatXOR repository root, use a new destination each time.
 
@@ -20,6 +20,7 @@ The builder refuses to merge into an existing directory. The default destination
 | public/hatxor_v7_8.html | Complete workbench, shared by both buttons |
 | public/hatxor_verify_v7_7.html | Standalone entropy verifier |
 | public/SHA256SUMS-7.8.0.txt | Only the two HTML downloads |
+| public/hatxor_journeys_prototype.html | Unlisted guided-journeys design preview at `/journeys`. Proofs are simulated. Not a release file |
 
 Keep the bytes unchanged. Avoid line-ending conversion, minification, HTML rewriting and injected banners. The landing page uses the browser download attribute. If the browser opens the HTML instead, save the original file with the link's download option and check its digest. The online and downloaded workbench both handle **disposable examples only**.
 

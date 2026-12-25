@@ -4,9 +4,10 @@ import hashlib
 
 base = Path(__file__).resolve().parent
 root = base.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 
 def render():
-    source = (root / 'xor_key_share_map_v7.html').read_bytes()
+    source = (root / 'editions/xor_key_share_map_v7.html').read_bytes()
     if hashlib.sha256(source).hexdigest() != '33452173852de7bb24d77be3323af68456fdfab91ae2742bdaa451828af7ed80':
         raise ValueError('Expected the archived v7 HTML. Rebuild with app/v7/build.py first.')
     html = source.decode('utf8')
@@ -53,6 +54,6 @@ def render():
     return html
 
 if __name__ == '__main__':
-    out=root/'xor_key_share_map_v7_1.html'
+    out=root/'editions/xor_key_share_map_v7_1.html'
     out.write_text(render(),encoding='utf8')
     print(out.name,out.stat().st_size,'bytes')

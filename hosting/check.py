@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler
-from build import APP, VERIFY, SUMS, ROOT, build, repo_config
+from build import APP, VERIFY, SUMS, JOURNEYS, JOURNEYS_NAME, ROOT, build, repo_config
 
 
 class Landing(HTMLParser):
@@ -31,7 +31,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def check(site, origin=None):
     public = site/'public'
-    assert {f.name for f in public.iterdir()} == {'index.html',APP,VERIFY,SUMS}
+    assert {f.name for f in public.iterdir()} == {'index.html',APP,VERIFY,SUMS,JOURNEYS_NAME}
     index = (public/'index.html').read_text()
     parser = Landing()
     parser.feed(index)
@@ -42,10 +42,12 @@ def check(site, origin=None):
     assert len(lines)==2 and all(line.split()[0] in index for line in lines)
     for name in (APP,VERIFY):
         assert (public/name).read_bytes()==(ROOT/name).read_bytes()
+    assert (public/JOURNEYS_NAME).read_bytes()==(ROOT/JOURNEYS).read_bytes()
     config = json.loads((site/'vercel.json').read_text())
-    assert config['redirects'] == [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False}]
+    assert config['redirects'] == [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False},
+                                   {'source': '/journeys', 'destination': '/'+JOURNEYS_NAME, 'permanent': False}]
     rules = config['headers']
-    for path, count in [('/',0),('/index.html',0),('/'+APP,4),('/'+VERIFY,1),('/'+SUMS,None)]:
+    for path, count in [('/',0),('/index.html',0),('/'+APP,4),('/'+VERIFY,1),('/'+JOURNEYS_NAME,1),('/'+SUMS,None)]:
         headers = {h['key']: h['value'] for r in rules if r['source'] in ('/(.*)',path)
                    for h in r['headers']}
         if count is not None:
@@ -64,14 +66,14 @@ def check(site, origin=None):
                 if count is not None and response.headers.get_content_type() != 'text/html':
                     raise ValueError('Unexpected MIME type at '+path)
         print('PASS', (origin or 'local')+path)
-    if origin:
+    for short, name in (('/verify', VERIFY), ('/journeys', JOURNEYS_NAME)) if origin else ():
         try:
-            build_opener(NoRedirect).open(origin+'/verify', timeout=20)
-            raise ValueError('/verify did not redirect')
+            build_opener(NoRedirect).open(origin+short, timeout=20)
+            raise ValueError(short+' did not redirect')
         except HTTPError as e:
-            if e.code not in (307, 308) or e.headers['Location'] not in ('/'+VERIFY, origin+'/'+VERIFY):
-                raise ValueError('/verify redirects to '+str(e.headers['Location']))
-        print('PASS', origin+'/verify ->', '/'+VERIFY)
+            if e.code not in (307, 308) or e.headers['Location'] not in ('/'+name, origin+'/'+name):
+                raise ValueError(short+' redirects to '+str(e.headers['Location']))
+        print('PASS', origin+short, '->', '/'+name)
 
 
 if __name__ == '__main__':

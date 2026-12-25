@@ -11,7 +11,8 @@ import re
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
-raw = (root/'hatxor_v7_5.html').read_bytes()
+(root/'editions').mkdir(exist_ok=True)
+raw = (root/'editions/hatxor_v7_5.html').read_bytes()
 if sha256(raw).hexdigest() != '2a872d2e67049de9f445cb030610abf41b202c7710ad6e1a66416311aec3d0b9':
     raise ValueError('Expected archived HatXOR 7.5.0')
 s = raw.decode()
@@ -56,4 +57,4 @@ if re.search(r'href=\\?"(paper|examples)/', s):
     raise ValueError('Relative companion link remains')
 
 if __name__ == '__main__':
-    (root/'hatxor_v7_5_1.html').write_text(s)
+    (root/'editions/hatxor_v7_5_1.html').write_text(s)

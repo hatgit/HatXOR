@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = 'hatxor_v7_8.html'
 VERIFY = 'hatxor_verify_v7_7.html'
 SUMS = 'SHA256SUMS-7.8.0.txt'
+# Guided-journeys design prototype. Unlisted preview, served at /journeys. Not a release file.
+JOURNEYS = 'prototypes/journeys/hatxor_journeys_prototype.html'
+JOURNEYS_NAME = Path(JOURNEYS).name
 
 
 def script_policy(html, classic=False):
@@ -38,7 +41,8 @@ def build(target):
     template = Path(__file__).with_name('index.html').read_text()
     index = (template.replace('{{APP}}', hashes[APP]).replace('{{VERIFY}}', hashes[VERIFY])
              .replace('{{SIZE}}', str(round(len(data[APP])/1000))))
-    data.update({'index.html': index.encode(), SUMS: checksums.encode()})
+    data.update({'index.html': index.encode(), SUMS: checksums.encode(),
+                 JOURNEYS_NAME: (ROOT/JOURNEYS).read_bytes()})
     common = {
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
@@ -48,7 +52,7 @@ def build(target):
     def rule(path, headers):
         return {'source': path, 'headers': [{'key': k, 'value': v} for k,v in headers.items()]}
     rules = [rule('/(.*)', common)]
-    for name in ('index.html', APP, VERIFY):
+    for name in ('index.html', APP, VERIFY, JOURNEYS_NAME):
         scripts = "'none'" if name == 'index.html' else script_policy(data[name].decode(), name == APP)
         csp = ("default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; "
                "form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; "
@@ -57,10 +61,13 @@ def build(target):
             csp += "; img-src data:; frame-src about:"
         elif name == VERIFY:
             csp += "; img-src blob:"
+        elif name == JOURNEYS_NAME:
+            csp += "; img-src data:"
         for path in (['/', '/index.html'] if name == 'index.html' else ['/'+name]):
             rules.append(rule(path, {'Content-Security-Policy': csp}))
     # Short address for the verifier. A redirect keeps one canonical file, name and CSP.
-    redirects = [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False}]
+    redirects = [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False},
+                 {'source': '/journeys', 'destination': '/'+JOURNEYS_NAME, 'permanent': False}]
     config = {'framework': None, 'outputDirectory':'public', 'cleanUrls':False, 'headers':rules,
               'redirects': redirects}
     # Never merge with an existing site or copy unrelated material.

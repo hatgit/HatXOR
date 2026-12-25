@@ -13,8 +13,9 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from integrate import map_cards
 root = here.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 FROZEN = 'b4e66254dfdafeb90a3e186c37fc486e1e6b532b88e019c122397437c0f43229'
-OUTPUT = 'hatxor_v7_2_1.html'
+OUTPUT = 'editions/hatxor_v7_2_1.html'
 
 def read(name):
     return (here/name).read_text(encoding='utf8')
@@ -139,7 +140,7 @@ def outer(s):
     return s
 
 def render():
-    raw=(root/'xor_key_share_map_v7_2.html').read_bytes()
+    raw=(root/'editions/xor_key_share_map_v7_2.html').read_bytes()
     if hashlib.sha256(raw).hexdigest()!=FROZEN:
         raise ValueError('Expected frozen 7.2.0 source')
     s=raw.decode()

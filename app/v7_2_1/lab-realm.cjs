@@ -4,7 +4,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 module.exports=function labRealm(){
 const embedded=true;
-const html=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../hatxor_v7_2_1.html'),'utf8').match(/const classicSource=("(?:[^"\\]|\\.)*")/)[1]);
+const html=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../editions/hatxor_v7_2_1.html'),'utf8').match(/const classicSource=("(?:[^"\\]|\\.)*")/)[1]);
 const noop=()=>{};
 const cx=new Proxy({measureText:t=>({width:t.length*7}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
   createLinearGradient:()=>cx,createRadialGradient:()=>cx},{get:(t,k)=>t[k]??noop});

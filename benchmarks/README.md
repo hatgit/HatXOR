@@ -33,7 +33,7 @@ The new runs used an Apple M3 Ultra, Darwin arm64, Python 3.14.5 and Node 25.7.0
 
 Reproduce the table without overwriting the retained data. Use one run for a smoke test. Sample standard deviation is unavailable for a single observation.
 
-The Node harness loads the Classic lab from `hatxor_v7_2_1.html`. In a fresh checkout, build it first from the frozen v6.1 file:
+The Node harness loads the Classic lab from `editions/hatxor_v7_2_1.html`. In a fresh checkout, build it first from the frozen v6.1 file:
 
 ~~~sh
 for v in 7 7_1 7_1_1 7_1_2 7_2 7_2_1; do python3 -B app/v$v/build.py; done

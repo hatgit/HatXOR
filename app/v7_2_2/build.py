@@ -5,6 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
+(root/'editions').mkdir(exist_ok=True)
 
 def read(name):
     return (here/name).read_text()
@@ -89,7 +90,7 @@ def outer(s):
     return s
 
 def render():
-    raw=(root/'hatxor_v7_2_1.html').read_bytes()
+    raw=(root/'editions/hatxor_v7_2_1.html').read_bytes()
     if hashlib.sha256(raw).hexdigest()!='d65c97b3a741768a475419b715eff9807a6bb70cfb7cd7c25ff1055d517856da':
         raise ValueError('Expected frozen HatXOR 7.2.1')
     s=raw.decode()
@@ -98,4 +99,4 @@ def render():
     return one(outer(s[:i]+'@@FRAME@@'+s[i+n:]),'@@FRAME@@',json.dumps(classic(c),ensure_ascii=False).replace('<',r'\u003c'))
 
 if __name__=='__main__':
-    (root/'hatxor_v7_2_2.html').write_text(render())
+    (root/'editions/hatxor_v7_2_2.html').write_text(render())
