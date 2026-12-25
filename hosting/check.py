@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler
-from build import APP, VERIFY, SUMS, JOURNEYS, JOURNEYS_NAME, ROOT, build, repo_config
+from build import APP, VERIFY, SUMS, JOURNEYS, JOURNEYS_NAME, LANDING, ROOT, build, repo_config
 
 
 class Landing(HTMLParser):
@@ -31,23 +31,25 @@ class NoRedirect(HTTPRedirectHandler):
 
 def check(site, origin=None):
     public = site/'public'
-    assert {f.name for f in public.iterdir()} == {'index.html',APP,VERIFY,SUMS,JOURNEYS_NAME}
-    index = (public/'index.html').read_text()
+    assert {f.name for f in public.iterdir()} == {'index.html',LANDING,APP,VERIFY,SUMS}
+    index = (public/LANDING).read_text()
     parser = Landing()
     parser.feed(index)
-    assert parser.links == [(APP,True),(APP,False),(VERIFY,False),(VERIFY,True),(SUMS,True)]
+    assert parser.links == [('./',False),(APP,True),(APP,False),(VERIFY,False),(VERIFY,True),(SUMS,True)]
     assert index.index('Download and verify') < index.index('Try it online')
     assert '{{' not in index and 'https://' not in index
     lines = (public/SUMS).read_text().splitlines()
     assert len(lines)==2 and all(line.split()[0] in index for line in lines)
     for name in (APP,VERIFY):
         assert (public/name).read_bytes()==(ROOT/name).read_bytes()
-    assert (public/JOURNEYS_NAME).read_bytes()==(ROOT/JOURNEYS).read_bytes()
+    assert (public/'index.html').read_bytes()==(ROOT/JOURNEYS).read_bytes()
     config = json.loads((site/'vercel.json').read_text())
     assert config['redirects'] == [{'source': '/verify', 'destination': '/'+VERIFY, 'permanent': False},
-                                   {'source': '/journeys', 'destination': '/'+JOURNEYS_NAME, 'permanent': False}]
+                                   {'source': '/journeys', 'destination': '/', 'permanent': False},
+                                   {'source': '/'+JOURNEYS_NAME, 'destination': '/', 'permanent': False},
+                                   {'source': '/download', 'destination': '/'+LANDING, 'permanent': False}]
     rules = config['headers']
-    for path, count in [('/',0),('/index.html',0),('/'+APP,4),('/'+VERIFY,1),('/'+JOURNEYS_NAME,1),('/'+SUMS,None)]:
+    for path, count in [('/',1),('/index.html',1),('/'+LANDING,0),('/'+APP,4),('/'+VERIFY,1),('/'+SUMS,None)]:
         headers = {h['key']: h['value'] for r in rules if r['source'] in ('/(.*)',path)
                    for h in r['headers']}
         if count is not None:
@@ -66,7 +68,7 @@ def check(site, origin=None):
                 if count is not None and response.headers.get_content_type() != 'text/html':
                     raise ValueError('Unexpected MIME type at '+path)
         print('PASS', (origin or 'local')+path)
-    for short, name in (('/verify', VERIFY), ('/journeys', JOURNEYS_NAME)) if origin else ():
+    for short, name in (('/verify', VERIFY), ('/journeys', ''), ('/'+JOURNEYS_NAME, ''), ('/download', LANDING)) if origin else ():
         try:
             build_opener(NoRedirect).open(origin+short, timeout=20)
             raise ValueError(short+' did not redirect')

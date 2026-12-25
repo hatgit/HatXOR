@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
-from build import build, APP, VERIFY, SUMS
+from build import build, APP, VERIFY, SUMS, LANDING
 
 
 def check(engine, root):
@@ -18,7 +18,7 @@ def check(engine, root):
     def serve(route):
         url = route.request.url
         requests.append(url)
-        if url not in [origin+'/'+n for n in ('',APP,VERIFY,SUMS)]:
+        if url not in [origin+'/'+n for n in ('',LANDING,APP,VERIFY,SUMS)]:
             return route.abort()
         path = url[len(origin):]
         headers = {h['key']:h['value'] for r in rules if r['source'] in ('/(.*)',path)
@@ -27,7 +27,7 @@ def check(engine, root):
         route.fulfill(body=(root/'public'/name).read_bytes(),headers=headers,
                       content_type='text/html; charset=utf-8' if name.endswith('.html') else 'text/plain')
     page.route('**/*',serve)
-    page.goto(origin+'/')
+    page.goto(origin+'/'+LANDING)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert page.locator('script').count()==0
     for name in (APP,VERIFY,SUMS):
@@ -52,7 +52,7 @@ def check(engine, root):
             s.textContent='window.unexpectedScript=true';document.head.appendChild(s)}""")
         assert not page.evaluate('!!window.unexpectedScript')
         errors.clear()
-    assert all(url in [origin+'/'+n for n in ('',APP,VERIFY,SUMS)] for url in requests), requests
+    assert all(url in [origin+'/'+n for n in ('',LANDING,APP,VERIFY,SUMS)] for url in requests), requests
     browser.close()
     print(engine.name, 'PASS mobile layout, downloads, online map, blocked extra scripts, request list')
 

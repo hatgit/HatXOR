@@ -16,17 +16,17 @@ The builder refuses to merge into an existing directory. The default destination
 | Path | Purpose |
 | --- | --- |
 | vercel.json | Host configuration and script hashes |
-| public/index.html | Script-free front page |
+| public/index.html | Front page: the guided-journeys app (built from prototypes/journeys/). Proofs are simulated. Not a release file |
+| public/download.html | Script-free download-and-verify page, also at `/download` |
 | public/hatxor_v7_8.html | Complete workbench, shared by both buttons |
 | public/hatxor_verify_v7_7.html | Standalone entropy verifier |
 | public/SHA256SUMS-7.8.0.txt | Only the two HTML downloads |
-| public/hatxor_journeys_prototype.html | Unlisted guided-journeys design preview at `/journeys`. Proofs are simulated. Not a release file |
 
 Keep the bytes unchanged. Avoid line-ending conversion, minification, HTML rewriting and injected banners. The landing page uses the browser download attribute. If the browser opens the HTML instead, save the original file with the link's download option and check its digest. The online and downloaded workbench both handle **disposable examples only**.
 
 ## Deploy from the public repository
 
-`/verify` redirects to the standalone verifier, so the short address always opens the current file under its own CSP.
+`/verify` redirects to the standalone verifier, so the short address always opens the current file under its own CSP. `/download` redirects to the download page. `/journeys` and the old prototype file name redirect to the front page.
 
 The public repository's root `vercel.json` runs `python3 -B hosting/build.py hatxor-site` on Vercel and serves only `hatxor-site/public` with the headers above. Import the repository, select **Other**, and leave the build command, output directory and root directory unset so the file controls them. After changing either HTML file, regenerate it with `python3 -B hosting/build.py --repo-config`. `hosting/check.py` fails while it is stale.
 
